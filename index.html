@@ -1871,18 +1871,17 @@ function showAbout() {
 }
 
 const APP_VER = '2.0.2';
-const RAW_INDEX_URL = 'https://githubusercontent.com';
 
 const CHANGELOG = {
   '2.0.2': [
-    'Penyempurnaan sistem pembaruan otomatis langsung dari dalam aplikasi (Hot-Update)',
+    'Fitur pembaruan aplikasi otomatis langsung dari dalam aplikasi (Hot-Update)',
     'Dukungan penuh akun Guru Mapel (dapat mengampu beberapa mapel & lintas kelas 1–6)',
-    'Perbaikan sinkronisasi Tujuan Pembelajaran (TP) antarperangkat berbasis nama mata pelajaran',
-    'Penambahan indikator tanggal & jam WIB aktif pada header aplikasi',
-    'Penambahan informasi catatan pembaruan otomatis setelah aplikasi diperbarui'
+    'Sinkronisasi Tujuan Pembelajaran (TP) antarperangkat berbasis nama mata pelajaran',
+    'Indikator tanggal & jam WIB aktif pada bagian atas layar',
+    'Pemberitahuan otomatis daftar pembaruan setelah proses update selesai'
   ],
   '2.0.1': [
-    'Rilis awal Aplikasi Rapor Kurikulum Merdeka SDN 16 Kikim Timur dengan dukungan Guru Mapel & Auto-Update'
+    'Rilis awal Aplikasi Rapor Kurikulum Merdeka SDN 16 Kikim Timur'
   ]
 };
 
@@ -1940,10 +1939,9 @@ async function updateAppOnline() {
       const target = _pt.join(__dirname, 'index.html');
       _fs.writeFileSync(target, html, 'utf8');
       w();
-   toast('Pembaruan berhasil dipasang! Aplikasi dimuat ulang...');
-   localStorage.setItem('justUpdatedTo', '1');
-   setTimeout(() => location.reload(), 1200);
-
+      toast('Pembaruan berhasil dipasang! Aplikasi dimuat ulang...');
+      localStorage.setItem('justUpdatedTo', '1');
+      setTimeout(() => location.reload(), 1200);
     } else {
       w();
       location.reload(true);
@@ -1954,27 +1952,14 @@ async function updateAppOnline() {
   }
 }
 
-function cekUpdateBanner() {
-  const lv = S && S.sch && S.sch.latestVer;
-  if (lv && lv.localeCompare(APP_VER, undefined, { numeric: true }) > 0 && !document.getElementById('upd_banner')) {
-    const b = document.createElement('div');
-    b.id = 'upd_banner'; b.className = 'noprint';
-    b.style.cssText = 'background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 14px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-left:248px;position:relative;z-index:20';
-    b.innerHTML = '<span>🔔 <b>Tersedia Pembaruan Aplikasi (v' + esc(lv) + ')!</b> Saat ini Anda memakai v' + APP_VER + '.</span><div style="display:flex;gap:6px"><button class="btn" style="padding:4px 12px;font-size:12px" onclick="updateAppOnline()">⬇️ Perbarui Sekarang</button><button class="btn g" style="padding:4px 10px;font-size:11px;border-color:#d97706;color:#92400e" onclick="this.parentElement.parentElement.remove()">Tutup</button></div>';
-    const hdr = document.querySelector('header');
-    if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(b, hdr.nextSibling);
-  }
-}
-
-
 (function () {
   const v = document.createElement('div');
   v.className = 'noprint';
   v.id = 'ver_badge';
   v.title = 'Klik untuk melihat info aplikasi & cek pembaruan';
+  v.style.cssText = 'position:fixed;right:14px;bottom:10px;background:rgba(22,35,59,.78);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;z-index:80;cursor:pointer;backdrop-filter:blur(4px);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.2)';
   v.textContent = 'v' + APP_VER;
   v.onclick = () => typeof showAbout === 'function' && showAbout();
-  v.onclick = () => updateAppOnline();
   document.body.appendChild(v);
 
   document.addEventListener('keydown', e => {
@@ -1993,38 +1978,6 @@ function cekUpdateBanner() {
       }
     }
   });
-
-  const _origPushSch = typeof pushSch === 'function' ? pushSch : null;
-  if (_origPushSch) {
-    window.pushSch = async function () {
-      if (isAdm() && S && S.sch) S.sch.latestVer = APP_VER;
-      return await _origPushSch();
-    };
-  }
-  const _origPullSch = typeof pullSch === 'function' ? pullSch : null;
-  if (_origPullSch) {
-    window.pullSch = async function () {
-      const r = await _origPullSch();
-      const lv = S && S.sch && S.sch.latestVer;
-      if (lv && lv.localeCompare(APP_VER, undefined, { numeric: true }) > 0 && !document.getElementById('upd_banner')) {
-        const b = document.createElement('div');
-        b.id = 'upd_banner'; b.className = 'noprint';
-        b.style.cssText = 'background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 14px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-left:248px';
-        b.innerHTML = '<span>🔔 <b>Tersedia Pembaruan Aplikasi (v' + esc(lv) + ')!</b> Saat ini Anda memakai v' + APP_VER + '.</span><div style="display:flex;gap:6px"><button class="btn" style="padding:4px 12px;font-size:12px" onclick="updateAppOnline()">⬇️ Perbarui Sekarang</button><button class="btn g" style="padding:4px 10px;font-size:11px;border-color:#d97706;color:#92400e" onclick="this.parentElement.parentElement.remove()">Tutup</button></div>';
-        const hdr = document.querySelector('header');
-        if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(b, hdr.nextSibling);
-      }
-      return r;
-    };
-  }
-
-if (localStorage.getItem('justUpdatedTo')) {
-  localStorage.removeItem('justUpdatedTo');
-  setTimeout(() => showWhatsNew(APP_VER), 600);
-}
-
 })();
-
 </script>
-
 </body></html>

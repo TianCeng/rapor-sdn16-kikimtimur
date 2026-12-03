@@ -1424,13 +1424,24 @@ function setWinMode(m){try{const{ipcRenderer}=require("electron");ipcRenderer.se
 function showLogin(m){document.body.classList.add('out');$('lg').innerHTML=`<div class="lgc"><div style="text-align:center;margin-bottom:10px;display:flex;justify-content:center"><img src="icon.ico" style="height:64px"></div><h1>Rapor Kurikulum Merdeka</h1><p class="note" style="text-align:center">${esc(S.sch.nama)}</p><form onsubmit="doLogin(event)"><label>Username</label><input id="lu" autocapitalize="off" autocomplete="username"><label>Password</label><div style="position:relative"><input id="lp" type="password" autocomplete="current-password" style="padding-right:38px"><button type="button" onclick="const p=$('lp');p.type=p.type=='password'?'text':'password';this.textContent=p.type=='password'?'👁️':'🙈'" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:15px">👁️</button></div><p id="le" class="err">${esc(m||'')}</p><button class="btn" style="width:100%">Masuk</button></form><p class="note">Password minimal 6 karakter. Login pertama di tiap perangkat harus online; setelah itu bisa offline.</p></div>`}
 async function doLogin(ev){ev.preventDefault();const u=$('lu').value.trim(),p=$('lp').value,e=t=>$('le').textContent=t;
 if(!u||p.length<6)return e('Isi username dan password (minimal 6 karakter).');
+
 const w=wait('Memverifikasi akun...');
 try{
 const h=await H(u,p),r=await api('login',{u,h});
-if(r.ok){const c=UC();if(r.user.role=='admin'){if(!c.dirty)c.users=r.users}else c.users=c.users.filter(x=>x.username!=r.user.username).concat(r.users);sUC(c);return start(r.user,h,r.meta)}
+if (r.ok) {
+  const c = UC();
+  const idx = c.users.findIndex(x => x.username.toLowerCase() == u.toLowerCase());
+  const uObj = Object.assign({}, r.user, { hash: h });
+  if (idx >= 0) c.users[idx] = uObj; else c.users.push(uObj);
+  sUC(c);
+  const wt = document.querySelector('.ov b');
+  if (wt) wt.textContent = 'Memuat data sekolah & kelas...';
+  try { await start(r.user, h, r.meta); } finally { w(); }
+  return;
+}
 if(r.code=='NET'||r.code=='NOURL'){const x=UC().users.find(x=>x.username.toLowerCase()==u.toLowerCase());
 if(!x)return e('Akun ini belum tersimpan di perangkat. Login pertama harus online.'+(NOURL?' (SCRIPT_URL belum diisi)':''));
-if(x.hash!=h)return e('Username atau password salah.');return start(x,h)}
+if(x.hash!=h)return e('Username atau password salah.');const wt=document.querySelector('.ov b');if(wt)wt.textContent='Memuat data kelas...';return await start(x,h)}
 e(r.error||'Login gagal.')}finally{w()}}
 
 function pulihkanLokal(){
@@ -1937,6 +1948,7 @@ function fetchGithubHtml() {
 
 function tampilkanBannerUpdate(verBaru) {
   REMOTE_VER = verBaru;
+  if (!A || document.body.classList.contains('out')) return;
   if (document.getElementById('upd_banner')) return;
   const b = document.createElement('div');
   b.id = 'upd_banner';

@@ -1869,28 +1869,12 @@ const APP_VER = '2.0.3';
 const RAW_INDEX_URL = 'https://githubusercontent.com';
 
 async function updateAppOnline() {
-  const w = wait('Mengunduh pembaruan aplikasi dari pusat...');
-  const dlText = url => new Promise((resolve, reject) => {
-    try {
-      const https = require('https');
-      https.get(url, { headers: { 'User-Agent': 'RaporSD16-Updater' } }, res => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          return resolve(dlText(res.headers.location));
-        }
-        if (res.statusCode !== 200) return reject(new Error('HTTP ' + res.statusCode));
-        let raw = '';
-        res.setEncoding('utf8');
-        res.on('data', chunk => raw += chunk);
-        res.on('end', () => resolve(raw));
-      }).on('error', reject);
-    } catch (err) {
-      fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(resolve).catch(reject);
-    }
-  });
-
+  const w = wait('Mengunduh pembaruan aplikasi dari server sekolah...');
   try {
-    const html = await dlText(RAW_INDEX_URL + '?t=' + Date.now());
-    if (!html.includes('APP_VER') || !html.includes('</html>')) throw new Error('File pembaruan tidak lengkap.');
+    const r = await api('getHtml', {});
+    if (!r.ok || !r.html) throw new Error(r.error || r.msg || 'Gagal mengambil pembaruan dari server sekolah.');
+    const html = r.html;
+    if (!html.includes('APP_VER') || !html.includes('</html>')) throw new Error('File pembaruan dari GitHub belum lengkap.');
     if (_fs && _pt) {
       const target = _pt.join(__dirname, 'index.html');
       _fs.writeFileSync(target, html, 'utf8');

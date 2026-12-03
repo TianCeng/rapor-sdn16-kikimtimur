@@ -1848,7 +1848,7 @@ window.cekTutupApp=()=>new Promise(res=>{
 </script>
 
 <footer class="noprint" style="text-align:center;padding:18px 12px;color:var(--m);font-size:12px">
-Aplikasi Rapor Kurikulum Merdeka <b>v${APP_VER}</b> &copy; 2026 • Created by <b>Kristian Tri Nugroho</b> (Administrasi SDN 16 Kikim Timur)
+Aplikasi Rapor Kurikulum Merdeka <b>v<span id="ft_ver"></span></b>
   <br><button class="btn g" style="margin-top:8px;padding:4px 12px;font-size:12px" onclick="showAbout()">Tentang Aplikasi &amp; Panduan</button>
 </footer>
 
@@ -1886,15 +1886,12 @@ function showAbout() {
 const APP_VER = '2.0.2';
 
 const CHANGELOG = {
-  'APP_VER': [
+  [APP_VER]: [
     'Fitur pembaruan aplikasi otomatis langsung dari dalam aplikasi (Hot-Update)',
     'Dukungan penuh akun Guru Mapel (dapat mengampu beberapa mapel & lintas kelas 1–6)',
     'Sinkronisasi Tujuan Pembelajaran (TP) antarperangkat berbasis nama mata pelajaran',
     'Indikator tanggal & jam WIB aktif pada bagian atas layar',
     'Pemberitahuan otomatis daftar pembaruan setelah proses update selesai'
-  ],
-  '2.0.1': [
-    'Rilis awal Aplikasi Rapor Kurikulum Merdeka SDN 16 Kikim Timur'
   ]
 };
 
@@ -2046,5 +2043,9 @@ async function updateAppOnline() {
     }
   });
 })();
+
+const ftV = document.getElementById('ft_ver');
+if (ftV) ftV.textContent = APP_VER;
+
 </script>
 </body></html>

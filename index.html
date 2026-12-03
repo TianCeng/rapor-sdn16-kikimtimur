@@ -1859,6 +1859,7 @@ function showAbout() {
       </ol>
     </div>
     <div class="row" style="justify-content:flex-end;margin:0">
+      <button class="btn g" onclick="this.closest('.ov').remove();updateAppOnline()">🔄 Cek Pembaruan</button>
       <button class="btn" onclick="this.closest('.ov').remove()">Tutup</button>
     </div>
   </div>`;
@@ -1867,6 +1868,39 @@ function showAbout() {
 
 const APP_VER = '2.0.2';
 const RAW_INDEX_URL = 'https://githubusercontent.com';
+
+const CHANGELOG = {
+  '2.0.2': [
+    'Penyempurnaan sistem pembaruan otomatis langsung dari dalam aplikasi (Hot-Update)',
+    'Dukungan penuh akun Guru Mapel (dapat mengampu beberapa mapel & lintas kelas 1–6)',
+    'Perbaikan sinkronisasi Tujuan Pembelajaran (TP) antarperangkat berbasis nama mata pelajaran',
+    'Penambahan indikator tanggal & jam WIB aktif pada header aplikasi',
+    'Penambahan informasi catatan pembaruan otomatis setelah aplikasi diperbarui'
+  ],
+  '2.0.1': [
+    'Rilis awal Aplikasi Rapor Kurikulum Merdeka SDN 16 Kikim Timur dengan dukungan Guru Mapel & Auto-Update'
+  ]
+};
+
+function showWhatsNew(ver) {
+  const items = CHANGELOG[ver] || ['Pembaruan sistem dan peningkatan stabilitas aplikasi.'];
+  const o = document.createElement('div');
+  o.className = 'ov noprint';
+  o.innerHTML = `<div class="bx" style="max-width:460px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <span style="background:#dcfce7;color:#15803d;font-weight:700;padding:4px 10px;border-radius:99px;font-size:12px">✨ BERHASIL DIPERBARUI</span>
+      <span style="font-size:12px;color:var(--m)">Versi ${esc(ver)}</span>
+    </div>
+    <h3 style="margin:0 0 8px;color:var(--b)">Apa yang Baru di v${esc(ver)}?</h3>
+    <ul style="margin:0 0 16px;padding-left:18px;font-size:13px;line-height:1.65;color:#1e293b">
+      ${items.map(x => `<li>${esc(x)}</li>`).join('')}
+    </ul>
+    <div class="row" style="justify-content:flex-end;margin:0">
+      <button class="btn" onclick="this.closest('.ov').remove()">Mengerti & Lanjutkan</button>
+    </div>
+  </div>`;
+  document.body.appendChild(o);
+}
 
 async function updateAppOnline() {
   const w = wait('Mengunduh pembaruan aplikasi dari GitHub...');
@@ -1902,8 +1936,10 @@ async function updateAppOnline() {
       const target = _pt.join(__dirname, 'index.html');
       _fs.writeFileSync(target, html, 'utf8');
       w();
-      toast('Pembaruan berhasil dipasang! Aplikasi dimuat ulang...');
-      setTimeout(() => location.reload(), 1200);
+   toast('Pembaruan berhasil dipasang! Aplikasi dimuat ulang...');
+   localStorage.setItem('justUpdatedTo', '1');
+   setTimeout(() => location.reload(), 1200);
+
     } else {
       w();
       location.reload(true);
@@ -1931,9 +1967,9 @@ function cekUpdateBanner() {
   const v = document.createElement('div');
   v.className = 'noprint';
   v.id = 'ver_badge';
-  v.title = 'Klik untuk memeriksa pembaruan aplikasi';
-  v.style.cssText = 'position:fixed;right:14px;bottom:10px;background:rgba(22,35,59,.78);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;z-index:80;cursor:pointer;backdrop-filter:blur(4px);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.2)';
-  v.textContent = 'v' + APP_VER + ' • Cek Update';
+  v.title = 'Klik untuk melihat info aplikasi & cek pembaruan';
+  v.textContent = 'v' + APP_VER;
+  v.onclick = () => typeof showAbout === 'function' && showAbout();
   v.onclick = () => updateAppOnline();
   document.body.appendChild(v);
 
@@ -1977,6 +2013,12 @@ function cekUpdateBanner() {
       return r;
     };
   }
+
+if (localStorage.getItem('justUpdatedTo')) {
+  localStorage.removeItem('justUpdatedTo');
+  setTimeout(() => showWhatsNew(APP_VER), 600);
+}
+
 })();
 
 </script>

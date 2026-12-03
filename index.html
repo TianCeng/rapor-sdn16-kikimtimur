@@ -1941,15 +1941,13 @@ function tampilkanBannerUpdate(verBaru) {
   const b = document.createElement('div');
   b.id = 'upd_banner';
   b.className = 'noprint';
-  b.style.cssText = 'background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:9px 16px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:25';
+  b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;border-radius:12px;padding:10px 16px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:14px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:92vw';
   b.innerHTML = `<span>🔔 <b>Tersedia Pembaruan Aplikasi (v${esc(verBaru)})!</b> Saat ini Anda memakai v${APP_VER}.</span>
-    <div style="display:flex;gap:6px">
-      <button class="btn" style="padding:4px 12px;font-size:12px" onclick="updateAppOnline()">⬇️ Perbarui Sekarang</button>
-      <button class="btn g" style="padding:4px 10px;font-size:11px;border-color:#d97706;color:#92400e" onclick="this.closest('#upd_banner').remove()">Tutup</button>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      <button class="btn" style="padding:5px 12px;font-size:12px" onclick="updateAppOnline()">⬇️ Perbarui Sekarang</button>
+      <button class="btn g" style="padding:5px 10px;font-size:11px;border-color:#d97706;color:#92400e" onclick="this.closest('#upd_banner').remove()">Tutup</button>
     </div>`;
-  const hdr = document.querySelector('header');
-  if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(b, hdr.nextSibling);
-  else document.body.insertBefore(b, document.body.firstChild);
+  document.body.appendChild(b);
 }
 
 async function cekVersiGithubOtomatis() {
@@ -2008,7 +2006,7 @@ async function updateAppOnline() {
   document.body.appendChild(v);
 
   // Cek otomatis pembaruan dari GitHub 2 detik setelah aplikasi dibuka & setiap kali render ulang
-  setTimeout(cekVersiGithubOtomatis, 2000);
+  setTimeout(cekVersiGithubOtomatis, 800);
   const _origDraw = typeof draw === 'function' ? draw : null;
   if (_origDraw) {
     window.draw = function () {

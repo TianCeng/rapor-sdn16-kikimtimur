@@ -1847,7 +1847,7 @@ function showAbout() {
   o.className = 'ov noprint';
   o.innerHTML = `<div class="bx" style="max-width:440px">
     <h3 style="margin:0 0 8px;color:var(--b)">Tentang Aplikasi Rapor</h3>
-    <p style="margin:0 0 10px;line-height:1.5"><b>Rapor Kurikulum Merdeka v2.0.2</b><br>SDN 16 Kikim Timur, Kabupaten Lahat</p>
+    <p style="margin:0 0 10px;line-height:1.5"><b>Rapor Kurikulum Merdeka v${APP_VER}</b><br>SDN 16 Kikim Timur, Kabupaten Lahat</p>
     <div style="background:var(--bg);padding:10px 12px;border-radius:8px;margin-bottom:12px;border:1px solid var(--l)">
       <div style="font-size:11px;color:var(--m)">Dikembangkan oleh:</div>
       <div style="font-weight:600;font-size:14px">Kristian Tri Nugroho</div>
@@ -1863,7 +1863,9 @@ function showAbout() {
       </ol>
     </div>
     <div class="row" style="justify-content:flex-end;margin:0">
-      <button class="btn g" onclick="this.closest('.ov').remove();updateAppOnline()">🔄 Cek Pembaruan</button>
+    ${REMOTE_VER && REMOTE_VER.localeCompare(APP_VER, undefined, { numeric: true }) > 0
+      ? `<button class="btn" onclick="this.closest('.ov').remove();updateAppOnline()">⬇️ Perbarui ke v${esc(REMOTE_VER)}</button>`
+      : `<button class="btn g" onclick="this.closest('.ov').remove();updateAppOnline()">✅ Sudah Versi Terbaru (v${APP_VER})</button>`}
       <button class="btn" onclick="this.closest('.ov').remove()">Tutup</button>
     </div>
   </div>`;
@@ -1905,18 +1907,18 @@ function showWhatsNew(ver) {
   document.body.appendChild(o);
 }
 
-async function updateAppOnline() {
-  const w = wait('Mengunduh pembaruan aplikasi dari GitHub...');
+let REMOTE_VER = '';
+
+function fetchGithubHtml() {
   const host = ['raw', 'githubusercontent', 'com'].join('.');
   const path = ['', 'TianCeng', 'rapor-sdn16-kikimtimur', 'main', 'index.html'].join('/');
   const targetUrl = 'https:/' + '/' + host + path + '?t=' + Date.now();
-
-  const dlText = url => new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     try {
       const https = require('https');
-      https.get(url, { headers: { 'User-Agent': 'RaporSD16-Updater' } }, res => {
+      https.get(targetUrl, { headers: { 'User-Agent': 'RaporSD16-Updater' } }, res => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          return resolve(dlText(res.headers.location));
+          return fetch(res.headers.location, { cache: 'no-store' }).then(r => r.text()).then(resolve).catch(reject);
         }
         if (res.statusCode !== 200) return reject(new Error('HTTP ' + res.statusCode));
         let raw = '';
@@ -1925,21 +1927,64 @@ async function updateAppOnline() {
         res.on('end', () => resolve(raw));
       }).on('error', reject);
     } catch (err) {
-      fetch(url, { cache: 'no-store' })
+      fetch(targetUrl, { cache: 'no-store' })
         .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then(resolve)
         .catch(reject);
     }
   });
+}
 
+function tampilkanBannerUpdate(verBaru) {
+  REMOTE_VER = verBaru;
+  if (document.getElementById('upd_banner')) return;
+  const b = document.createElement('div');
+  b.id = 'upd_banner';
+  b.className = 'noprint';
+  b.style.cssText = 'background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:9px 16px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:25';
+  b.innerHTML = `<span>🔔 <b>Tersedia Pembaruan Aplikasi (v${esc(verBaru)})!</b> Saat ini Anda memakai v${APP_VER}.</span>
+    <div style="display:flex;gap:6px">
+      <button class="btn" style="padding:4px 12px;font-size:12px" onclick="updateAppOnline()">⬇️ Perbarui Sekarang</button>
+      <button class="btn g" style="padding:4px 10px;font-size:11px;border-color:#d97706;color:#92400e" onclick="this.closest('#upd_banner').remove()">Tutup</button>
+    </div>`;
+  const hdr = document.querySelector('header');
+  if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(b, hdr.nextSibling);
+  else document.body.insertBefore(b, document.body.firstChild);
+}
+
+async function cekVersiGithubOtomatis() {
+  if (!navigator.onLine) return;
   try {
-    const html = await dlText(targetUrl);
+    const html = await fetchGithubHtml();
+    const m = html.match(/const\s+APP_VER\s*=\s*['"]([^'"]+)['"]/);
+    if (m && m[1]) {
+      REMOTE_VER = m[1];
+      if (REMOTE_VER.localeCompare(APP_VER, undefined, { numeric: true }) > 0) {
+        tampilkanBannerUpdate(REMOTE_VER);
+      }
+    }
+  } catch (e) { }
+}
+
+async function updateAppOnline() {
+  const w = wait('Memeriksa versi terbaru di server...');
+  try {
+    const html = await fetchGithubHtml();
     if (!html.includes('APP_VER') || !html.includes('</html>')) throw new Error('File pembaruan tidak lengkap.');
+    const m = html.match(/const\s+APP_VER\s*=\s*['"]([^'"]+)['"]/);
+    const verServer = m ? m[1] : '';
+
+    // Jika versi lokal sudah sama atau lebih baru, jangan instal ulang!
+    if (verServer && verServer.localeCompare(APP_VER, undefined, { numeric: true }) <= 0) {
+      w();
+      return msg('✅ Aplikasi Anda sudah menggunakan versi terbaru (v' + APP_VER + ').');
+    }
+
     if (_fs && _pt) {
       const target = _pt.join(__dirname, 'index.html');
       _fs.writeFileSync(target, html, 'utf8');
       w();
-      toast('Pembaruan berhasil dipasang! Aplikasi dimuat ulang...');
+      toast('Pembaruan ke v' + (verServer || 'terbaru') + ' berhasil! Memuat ulang...');
       localStorage.setItem('justUpdatedTo', '1');
       setTimeout(() => location.reload(), 1200);
     } else {
@@ -1948,7 +1993,7 @@ async function updateAppOnline() {
     }
   } catch (e) {
     w();
-    msg('Gagal memperbarui otomatis: ' + e.message + '\nPastikan koneksi internet aktif.');
+    msg('Gagal memeriksa/memperbarui aplikasi: ' + e.message + '\nPastikan koneksi internet aktif.');
   }
 }
 
@@ -1956,11 +2001,23 @@ async function updateAppOnline() {
   const v = document.createElement('div');
   v.className = 'noprint';
   v.id = 'ver_badge';
-  v.title = 'Klik untuk melihat info aplikasi & cek pembaruan';
+  v.title = 'Klik untuk melihat info aplikasi & status pembaruan';
   v.style.cssText = 'position:fixed;right:14px;bottom:10px;background:rgba(22,35,59,.78);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;z-index:80;cursor:pointer;backdrop-filter:blur(4px);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.2)';
   v.textContent = 'v' + APP_VER;
   v.onclick = () => typeof showAbout === 'function' && showAbout();
   document.body.appendChild(v);
+
+  // Cek otomatis pembaruan dari GitHub 2 detik setelah aplikasi dibuka & setiap kali render ulang
+  setTimeout(cekVersiGithubOtomatis, 2000);
+  const _origDraw = typeof draw === 'function' ? draw : null;
+  if (_origDraw) {
+    window.draw = function () {
+      _origDraw.apply(this, arguments);
+      if (REMOTE_VER && REMOTE_VER.localeCompare(APP_VER, undefined, { numeric: true }) > 0) {
+        tampilkanBannerUpdate(REMOTE_VER);
+      }
+    };
+  }
 
   document.addEventListener('keydown', e => {
     const el = e.target;

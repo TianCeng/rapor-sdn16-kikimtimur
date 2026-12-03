@@ -1792,10 +1792,14 @@ function postDraw(){
   if(!isAllKelas())document.querySelectorAll('#mn select[onchange^="S.k="],#mn select[onchange^="S.r="]').forEach(e=>e.parentElement.style.display='none');applyLock()
 }
 function draw(){if(!A)return;draw0();postDraw()}
-function draw(){if(!A)return;draw0();postDraw()}
 function boot(){
   localStorage.removeItem('raporSes');
   showLogin();
+  if (localStorage.getItem('justUpdatedTo')) {
+    localStorage.removeItem('justUpdatedTo');
+    setTimeout(() => showWhatsNew(APP_VER), 300);
+}
+
 }
 boot();
 

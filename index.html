@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rapor Kurikulum Merdeka SDN 16 Kikim Timur</title>
   <script>try {window.XLSX = require('xlsx-js-style')} catch (e) { }</script>
+  <script src="node_modules/xlsx-js-style/dist/xlsx.bundle.js"></script>
   <link rel="icon" href="icon.ico">
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
@@ -888,7 +889,10 @@
   <main id="mn"></main>
   <script>
     // ====== TEMPEL LINK GOOGLE APPS SCRIPT (Web App /exec) DI SINI ======
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxukPvE1VuhF3AZTLv_hsuCiCyJV9QtdvMErXkHGmKJ3VUqEYyivunj3Tn7Y9lJagyK/exec";
+    // ====== KONFIGURASI SUPABASE PUSAT (TERHUBUNG DENGAN WEBSITE SEKOLAH) ======
+    const SB_URL = "https://wkragompxatrdkpewegc.supabase.co";
+    const SB_KEY = "sb_publishable_TytmviNcvnT3OJziJXtqqA_8tkZ3qEI";
+    const SCRIPT_URL = SB_URL;
     const AG = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'];
     const MEN = [['dash', 'Dashboard'], ['sekolah', 'Data Sekolah'], ['siswa', 'Data Siswa'], ['mapel', 'Mapel & Bobot'], ['tp', 'TP Mapel'], ['tpa', 'TP Agama'], ['nilai', 'Input Nilai'], ['eks', 'Ekstrakurikuler'], ['leger', 'Leger'], ['rapor', 'Rapor']];
     let S; try {S = JSON.parse(localStorage.getItem('raporSD'))} catch (x) { }
@@ -1394,7 +1398,231 @@ const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,ws,'Leger');dl('leg
 
 // ================= [BAGIAN C] LOGIN, MULTI-MAPEL, SMARTMERGE, AKUN GURU =================
 /* ===== LOGIN, AKUN, SINKRONISASI ===== */
-const NOURL=!SCRIPT_URL||SCRIPT_URL.includes('MASUKKAN');
+const NOURL = !SB_URL || !SB_KEY;
+
+async function sbReq(path, opt = {}) {
+  const headers = Object.assign({
+    'apikey': SB_KEY,
+    'Authorization': 'Bearer ' + SB_KEY,
+    'Content-Type': 'application/json'
+  }, opt.headers || {});
+  const res = await fetch(SB_URL + '/rest/v1/' + path, Object.assign({}, opt, { headers }));
+  if (!res.ok) {
+    const errTxt = await res.text();
+    throw new Error(errTxt || ('HTTP ' + res.status));
+  }
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+function buildMetaMap(rows) {
+  const meta = {};
+  (rows || []).forEach(r => {
+    meta[r.kelas] = {
+      rev: r.revisi || 1,
+      at: r.waktu_sync || '',
+      by: r.oleh || '',
+      locked: r.status_kunci === 'FINAL',
+      lockAt: r.waktu_kunci || ''
+    };
+  });
+  return meta;
+}
+
+async function syncKePortalWebsite(kelasKey, cObj) {
+  try {
+    if (!cObj || !Array.isArray(cObj.siswa) || !cObj.siswa.length) return;
+    const romawi = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+    const p = parseKey(kelasKey);
+    const klsStr = p ? (romawi[p.k] || String(p.k)) + (p.r || '') : kelasKey;
+    const semStr = Number(cObj.sem) === 2 ? 'Genap' : 'Ganjil';
+    const rowsWeb = cObj.siswa
+      .filter(s => s && s.nisn && String(s.nisn).trim())
+      .map(s => {
+        const nilaiList = (cObj.mapel || []).map(m => {
+          const a = wc(kelasKey, () => akhir(s.id, m));
+          if (a === null || a === undefined) return null;
+          const pred = a >= 90 ? 'A' : a >= 80 ? 'B+' : a >= (m.kkm || 75) ? 'B' : 'C';
+          return { mapel: mname(m, s), kkm: Number(m.kkm || 75), nilai: Number(a), predikat: pred };
+        }).filter(Boolean);
+        const cat = cObj.sm?.[cObj.sem]?.k?.[s.id]?.cat || '';
+        return {
+          nisn: String(s.nisn).trim(),
+          nama_siswa: String(s.nama || '').trim(),
+          kelas: klsStr,
+          tanggal_lahir: (s.tgl && String(s.tgl).trim()) ? String(s.tgl).trim() : '2015-01-01',
+          tahun_ajaran: cObj.ta || '2026/2027',
+          semester: semStr,
+          ringkasan_nilai: nilaiList,
+          catatan_wali_kelas: cat
+        };
+      });
+    if (!rowsWeb.length) return;
+    await sbReq('siswa_akademik?on_conflict=nisn', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(rowsWeb)
+    });
+  } catch (e) {
+    console.warn('Info sinkron portal website:', e.message);
+  }
+}
+
+async function syncGuruKeWebsite() {
+  try {
+    const rUsers = await sbReq('rapor_users?select=*');
+    const gList = (rUsers || []).filter(u => u.role !== 'admin');
+    if (!gList.length) return 0;
+    const exGuru = await sbReq('guru_staff?select=nama');
+    const exSet = new Set((exGuru || []).map(g => String(g.nama || '').toLowerCase().trim()));
+    const baru = gList
+      .filter(u => !exSet.has(String(u.nama || '').toLowerCase().trim()))
+      .map((u, idx) => ({
+        nama: String(u.nama || '').trim(),
+        nip: '-',
+        jabatan: u.role === 'mapel' ? ('Guru Mapel ' + (u.mapel || '')) : ('Wali Kelas ' + (u.kelas || '')),
+        bidang_studi: u.role === 'mapel' ? (u.mapel || 'Mata Pelajaran') : 'Guru Kelas',
+        urutan: 10 + idx
+      }));
+    if (baru.length) {
+      await sbReq('guru_staff', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=minimal' },
+        body: JSON.stringify(baru)
+      });
+    }
+    return baru.length;
+  } catch (e) {
+    console.warn('Info sinkron guru ke website:', e.message);
+    return 0;
+  }
+}
+
+async function api(a, p = {}) {
+  if (NOURL) return { ok: 0, code: 'NOURL', error: 'Konfigurasi Supabase belum diisi.' };
+  const uName = (p.u || (SES && SES.u) || '').trim();
+  const uHash = p.h || (SES && SES.h) || '';
+  try {
+    const users = await sbReq('rapor_users?username=ilike.' + encodeURIComponent(uName));
+    const uRow = users && users[0];
+    if (!uRow || uRow.hash !== uHash) {
+      return { ok: 0, code: 'AUTH', error: 'Username atau password salah.' };
+    }
+
+    if (a === 'login') {
+      const kRows = await sbReq('rapor_kelas?select=kelas,revisi,waktu_sync,oleh,status_kunci,waktu_kunci');
+      return {
+        ok: 1,
+        user: { username: uRow.username, nama: uRow.nama, role: uRow.role, kelas: uRow.kelas || '', mapel: uRow.mapel || '', hash: uRow.hash },
+        meta: buildMetaMap(kRows)
+      };
+    }
+
+    if (a === 'saveSch') {
+      if (uRow.role !== 'admin') return { ok: 0, code: 'AUTH', error: 'Hanya Admin yang dapat mengubah profil sekolah.' };
+      await sbReq('rapor_config?on_conflict=id', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([{ id: 1, sch_json: JSON.parse(p.sch), updated_at: new Date().toISOString() }])
+      });
+      return { ok: 1 };
+    }
+
+    if (a === 'pullSch') {
+      const cfg = await sbReq('rapor_config?id=eq.1&select=sch_json');
+      return { ok: 1, sch: cfg && cfg[0] ? JSON.stringify(cfg[0].sch_json) : '' };
+    }
+
+    if (a === 'pullKelas') {
+      const kRows = await sbReq('rapor_kelas?kelas=eq.' + encodeURIComponent(p.kelas));
+      if (!kRows || !kRows[0]) return { ok: 0, error: 'Data kelas ' + p.kelas + ' belum ada di Supabase.' };
+      const r = kRows[0];
+      return {
+        ok: 1,
+        data: JSON.stringify(r.data_json),
+        meta: buildMetaMap([r])[r.kelas]
+      };
+    }
+
+    if (a === 'pullAll') {
+      const kRows = await sbReq('rapor_kelas?select=*');
+      const data = {};
+      (kRows || []).forEach(r => { data[r.kelas] = JSON.stringify(r.data_json); });
+      return { ok: 1, data, meta: buildMetaMap(kRows) };
+    }
+
+    if (a === 'saveNilai') {
+      const exRows = await sbReq('rapor_kelas?kelas=eq.' + encodeURIComponent(p.kelas) + '&select=revisi,status_kunci,waktu_kunci');
+      const ex = exRows && exRows[0];
+      if (ex && ex.status_kunci === 'FINAL' && uRow.role !== 'admin') {
+        return { ok: 0, code: 'LOCKED', error: 'Kelas ini sudah dikunci (Final) oleh Admin.', meta: buildMetaMap([Object.assign({ kelas: p.kelas }, ex)])[p.kelas] };
+      }
+      const nextRev = (ex ? Number(ex.revisi || 0) : 0) + 1;
+      const now = new Date().toISOString();
+      const cObj = JSON.parse(p.data);
+      const saved = await sbReq('rapor_kelas?on_conflict=kelas', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify([{
+          kelas: p.kelas,
+          data_json: cObj,
+          revisi: nextRev,
+          waktu_sync: now,
+          oleh: uRow.nama,
+          status_kunci: ex ? ex.status_kunci : 'TERBUKA',
+          waktu_kunci: ex ? ex.waktu_kunci : null
+        }])
+      });
+      await syncKePortalWebsite(p.kelas, cObj);
+      const row = saved[0];
+      return { ok: 1, meta: buildMetaMap([row])[row.kelas] };
+    }
+
+    if (a === 'setLock') {
+      if (uRow.role !== 'admin') return { ok: 0, code: 'AUTH', error: 'Hanya Admin yang dapat mengunci kelas.' };
+      const now = p.locked ? new Date().toISOString() : null;
+      const patched = await sbReq('rapor_kelas?kelas=eq.' + encodeURIComponent(p.kelas), {
+        method: 'PATCH',
+        headers: { 'Prefer': 'return=representation' },
+        body: JSON.stringify({ status_kunci: p.locked ? 'FINAL' : 'TERBUKA', waktu_kunci: now })
+      });
+      const row = patched[0];
+      return { ok: 1, meta: buildMetaMap([row])[row.kelas] };
+    }
+
+    if (a === 'saveUsers') {
+      if (uRow.role !== 'admin') return { ok: 0, code: 'AUTH', error: 'Hanya Admin yang dapat mengelola akun.' };
+      const now = new Date().toISOString();
+      const payload = (p.users || []).map(x => ({
+        username: x.username,
+        hash: x.hash,
+        nama: x.nama,
+        role: x.role || 'guru',
+        kelas: x.kelas || '',
+        mapel: x.mapel || '',
+        updated_at: now
+      }));
+      await sbReq('rapor_users?on_conflict=username', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(payload)
+      });
+      const existingAll = await sbReq('rapor_users?select=username');
+      const keepSet = new Set(payload.map(x => x.username.toLowerCase()));
+      for (const oldU of (existingAll || [])) {
+        if (!keepSet.has(oldU.username.toLowerCase())) {
+          await sbReq('rapor_users?username=eq.' + encodeURIComponent(oldU.username), { method: 'DELETE' });
+        }
+      }
+      return { ok: 1 };
+    }
+
+    return { ok: 0, error: 'Aksi tidak dikenal: ' + a };
+  } catch (e) {
+    console.error('Supabase API error:', e);
+    return { ok: 0, code: 'NET', error: 'Gagal terhubung ke Supabase: ' + e.message };
+  }
+}
 let A=null,SES=null;
 const $ = i => document.getElementById(i), isAdm = () => A && A.role == 'admin', CK = () => S.k + S.r,
   uKelas = (u = A) => !u ? '' : (u.kelas || (u.role == 'mapel' ? 'ALL' : '')),
@@ -1418,8 +1646,7 @@ fp=k=>{const c=S.c[k];if(!c)return'';const s=JSON.stringify(Object.assign({},c,{
 synced=k=>!!(S.sy[k]&&S.sy[k].fp==fp(k)),
 wc=(k,f)=>{const p=parseKey(k),a=S.k,b=S.r;S.k=p.k;S.r=p.r;try{return f()}finally{S.k=a;S.r=b}},
 flat=k=>wc(k,()=>{const c=C(),o=[],s0=c.sem;try{[1,2].forEach(sm=>{c.sem=sm;c.siswa.forEach((s,i)=>c.mapel.forEach(m=>{const n=(M().n[s.id]||{})[m.id];if(!n)return;const t=tpv(n),a=akhir(s.id,m);if(a===null&&n.s===undefined&&!t.length)return;o.push([k,c.ta,sm,i+1,s.nama,s.nisn,mname(m,s),...[0,1,2,3,4,5,6,7].map(j=>t[j]??''),n.s??'',a??''])}))})}finally{c.sem=s0}return o});
-async function api(a,p){if(NOURL)return{ok:0,code:'NOURL',error:'SCRIPT_URL belum diisi di bagian atas kode JavaScript.'};
-try{const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:a},SES?{u:SES.u,h:SES.h}:{},p))});return await r.json()}catch(e){return{ok:0,code:'NET',error:'Tidak bisa terhubung ke pusat (offline?). Data tetap aman di laptop ini.'}}}
+
 function setWinMode(m){try{const{ipcRenderer}=require("electron");ipcRenderer.send("win-mode",m);ipcRenderer.send("set-fullscreen",m==="max");ipcRenderer.send("app-fullscreen",m==="max")}catch(e){}}
 function showLogin(m){document.body.classList.add('out');$('lg').innerHTML=`<div class="lgc"><div style="text-align:center;margin-bottom:10px;display:flex;justify-content:center"><img src="icon.ico" style="height:64px"></div><h1>Rapor Kurikulum Merdeka</h1><p class="note" style="text-align:center">${esc(S.sch.nama)}</p><form onsubmit="doLogin(event)"><label>Username</label><input id="lu" autocapitalize="off" autocomplete="username"><label>Password</label><div style="position:relative"><input id="lp" type="password" autocomplete="current-password" style="padding-right:38px"><button type="button" onclick="const p=$('lp');p.type=p.type=='password'?'text':'password';this.textContent=p.type=='password'?'👁️':'🙈'" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:15px">👁️</button></div><p id="le" class="err">${esc(m||'')}</p><button class="btn" style="width:100%">Masuk</button></form><p class="note">Password minimal 6 karakter. Login pertama di tiap perangkat harus online; setelah itu bisa offline.</p></div>`}
 async function doLogin(ev){ev.preventDefault();const u=$('lu').value.trim(),p=$('lp').value,e=t=>$('le').textContent=t;
@@ -1567,7 +1794,7 @@ async function lockCls(k,v){const w=wait(v?'Mengunci kelas...':'Membuka kunci...
 async function syncUsers(q){const c=UC(),r=await api('saveUsers',{users:c.users});if(!r.ok){if(!q)msg(r.error);return r}c.dirty=0;c.sentAt=new Date().toISOString();sUC(c);await pushSch();const me=c.users.find(x=>x.username==SES.u);if(me){SES.h=me.hash;localStorage.setItem('raporSes',JSON.stringify(SES))}if(!q){draw();toast('Akun & penugasan Guru Mapel terkirim ke pusat.')}return r}
 async function syncAll(){
   const w=wait('Sinkronisasi cerdas semua kelas...'),R=[];
-  let r=await syncUsers(1);if(!r.ok){w();return msg(r.error)}
+let r=await syncUsers(1);if(!r.ok){w();return msg(r.error)}
   await pushSch();r=await api('pullAll',{});if(!r.ok){w();return msg(r.error)}
   applyMeta(r.meta,null);
   for(const k of new Set([...Object.keys(r.meta),...Object.keys(S.c)])){
@@ -1620,17 +1847,114 @@ function editU(u){
 }
 const delU=u=>ask('Hapus akun '+u+'?',()=>{const c=UC();c.users=c.users.filter(x=>x.username!=u);c.dirty=1;sUC(c);draw()});
 V.akun=()=>{if(!isAdm())return'';const c=UC();return`<div class="card"><h2>Manajemen Akun Guru</h2><div class="f"><div><label>Nama Guru</label><input id="an"></div><div><label>Username</label><input id="au" autocapitalize="off"></div><div><label>Password (min. 6 karakter)</label><input id="ap" type="password"></div><div><label>Pilihan Kelas</label><select id="ak"><option value="ALL">Semua Kelas (Kelas 1–6)</option>${CLS.map(k=>`<option value="${k}">${lbl(k)}</option>`).join('')}</select></div></div><div style="margin-top:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Pilihan Mata Pelajaran (Centang "Semua Mapel" untuk Wali Kelas, atau centang beberapa mapel tertentu)</label>${mpCheckHtml('add_mp_box','ALL')}</div><div class="row" style="margin-top:12px"><button class="btn" onclick="addU()">Tambah Akun</button><button class="btn g" onclick="syncUsers()">Kirim Akun ke Pusat</button><span class="bd ${c.dirty?'w':''}">${c.dirty?'Belum dikirim ke pusat':'Terkirim'+(c.sentAt?': '+fmtDT(c.sentAt):'')}</span></div><div class="tw"><table><tr><th>Nama</th><th>Username</th><th>Kelas</th><th>Mata Pelajaran</th><th></th></tr>${c.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td>${u.role=='admin'||uKelas(u)=='ALL'?'Semua Kelas':lbl(uKelas(u))}</td><td>${u.role=='admin'?'Semua Mapel':esc(lblMapel(uMapels(u).join(',')))}</td><td><button class="btn g" onclick="editU('${u.username}')">Edit</button> ${u.role=='admin'?'':`<button class="btn r" onclick="delU('${u.username}')">Hapus</button>`}</td></tr>`).join('')}</table></div></div>`};
+function parseCSVRows(text) {
+  const rows = [];
+  let row = [], cell = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') { cell += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { cell += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+      else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else { cell += ch; }
+    }
+  }
+  if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+async function imporDariSpreadsheetLama(el) {
+  const f = el.files && el.files[0];
+  if (!f) return;
+  if (!window.XLSX) { msg('Pustaka Excel belum siap. Jalankan npm install xlsx-js-style di terminal VS Code.'); return; }
+  const w = wait('Membaca & memigrasi file Excel/CSV ke Supabase...');
+  try {
+    const buf = await f.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    let jmlUser = 0, jmlKelas = 0;
+    const now = new Date().toISOString();
+
+    for (const sheetName of wb.SheetNames) {
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+      let mode = '';
+      for (const row of aoa) {
+        const c0 = String(row[0] || '').trim();
+        const c1 = String(row[1] || '').trim();
+        if (c0 === 'Username' && c1 === 'Hash_Password') { mode = 'users'; continue; }
+        if (c0 === 'Kelas' && c1 === 'Data_JSON') { mode = 'kelas'; continue; }
+        if (c0 === 'Kelas' && c1 === 'Tahun_Ajaran') { mode = 'flat'; continue; }
+
+        if (mode === 'users' && c0 && c1) {
+          const uObj = {
+            username: c0,
+            hash: c1,
+            nama: String(row[2] || c0).trim(),
+            role: String(row[3] || 'guru').trim(),
+            kelas: String(row[4] || '').trim(),
+            mapel: String(row[5] || '').trim(),
+            updated_at: now
+          };
+          await sbReq('rapor_users?on_conflict=username', {
+            method: 'POST',
+            headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify([uObj])
+          });
+          const localUsers = UC();
+          const idx = localUsers.users.findIndex(x => x.username.toLowerCase() === c0.toLowerCase());
+          if (idx >= 0) localUsers.users[idx] = uObj; else localUsers.users.push(uObj);
+          sUC(localUsers);
+          jmlUser++;
+        } else if (mode === 'kelas' && CLS.includes(c0) && c1.startsWith('{')) {
+          const parsed = JSON.parse(c1);
+          const rev = Number(row[2] || 1);
+          const wSync = row[3] ? new Date(row[3]).toISOString() : now;
+          const oleh = String(row[4] || 'Migrasi Spreadsheet').trim();
+          const kunci = String(row[5] || 'TERBUKA').trim();
+          await sbReq('rapor_kelas?on_conflict=kelas', {
+            method: 'POST',
+            headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify([{
+              kelas: c0,
+              data_json: parsed,
+              revisi: rev,
+              waktu_sync: wSync,
+              oleh: oleh,
+              status_kunci: kunci,
+              waktu_kunci: row[6] ? new Date(row[6]).toISOString() : null
+            }])
+          });
+          S.c[c0] = parsed;
+          S.sy[c0] = { fp: fp(c0), at: wSync, rev: rev };
+          await syncKePortalWebsite(c0, parsed);
+          jmlKelas++;
+        }
+      }
+    }
+    sv();
+    const rAll = await api('pullAll', {});
+    if (rAll.ok) applyMeta(rAll.meta, null);
+    w();
+    draw();
+
+    w();
+    draw();
+    msg(`Migrasi selesai!\n• ${jmlUser} akun guru/admin dipindahkan ke Supabase.\n• ${jmlKelas} kelas beserta data siswa & nilai berhasil dimigrasi & disinkronkan ke Portal Website!`);
+  } catch (err) {
+    w();
+    console.error(err);
+    msg('Gagal mengimpor file: ' + err.message);
+  }
+  el.value = '';
+}
 V.rekap=()=>{if(!isAdm())return'';const us=UC().users,ks=CLS.filter(k=>(S.c[k]&&S.c[k].siswa.length)||S.cloud.meta[k]||us.some(u=>u.kelas==k));
-return`<div class="card"><h2>Rekap &amp; Status Sinkronisasi Semua Kelas</h2><div class="row"><button class="btn" onclick="syncAll()">Sinkronkan Semua Kelas (Gabung Aman)</button></div><p class="note">Status hijau berarti data di laptop Admin &amp; server pusat sudah sama. Jika guru baru saja input nilai, klik <b>Tarik Nilai Guru</b> untuk melihat hasilnya.</p><div class="tw"><table><tr><th>Kelas</th><th>Guru</th><th>Siswa</th><th>Nilai</th><th>Status Sinkron</th><th>Kunci</th><th>Aksi</th></tr>${ks.map(k=>{const m=S.cloud.meta[k],p=parseKey(k),sy=S.sy[k],g=us.filter(u=>u.kelas==k).map(u=>esc(u.nama)).join(', ')||'-',st=S.c[k]&&S.c[k].siswa.length?wc(k,stat):null;
+return`<div class="card"><h2>Rekap &amp; Status Sinkronisasi Semua Kelas</h2><div class="row"><button class="btn" onclick="syncAll()">Sinkronkan Semua Kelas (Gabung Aman)</button><label class="btn" style="background:#0f766e;cursor:pointer">📥 Impor Data Spreadsheet Lama (CSV/Excel)<input type="file" accept=".csv,.xlsx,.xls" hidden onchange="imporDariSpreadsheetLama(this)"></label></div><p class="note">Status hijau berarti data di laptop Admin &amp; server pusat Supabase sudah sama. Jika guru baru saja input nilai, klik <b>Tarik Nilai Guru</b> untuk melihat hasilnya.</p><div class="tw"><table><tr><th>Kelas</th><th>Guru</th><th>Siswa</th><th>Nilai</th><th>Status Sinkron</th><th>Kunci</th><th>Aksi</th></tr>${ks.map(k=>{const m=S.cloud.meta[k],p=parseKey(k),sy=S.sy[k],g=us.filter(u=>u.kelas==k).map(u=>esc(u.nama)).join(', ')||'-',st=S.c[k]&&S.c[k].siswa.length?wc(k,stat):null;
 const stBadge=!m?'<span class="bd w">Belum di pusat</span>':(sy&&synced(k)&&sy.rev>=m.rev)?'<span class="bd">✓ Sudah Sinkron</span>':(sy&&sy.rev<m.rev)?'<span class="bd" style="background:#0284c7">Update Guru ('+esc(m.by)+')</span>':'<span class="bd w">Edit Admin Belum Dikirim</span>';
 return`<tr><td><b>${lbl(k)}</b></td><td>${g}</td><td>${S.c[k]?S.c[k].siswa.length:0}</td><td>${st?st.pct+'% ('+st.avg+')':'-'}</td><td>${stBadge}<br><small class="note">${m?fmtDT(m.at):''}</small></td><td>${m&&m.locked?'🔒 Final':'Terbuka'}</td><td style="white-space:nowrap"><button class="btn g" onclick="S.k=${p.k};S.r='${p.r}';go('dash')">Buka</button> <button class="btn g" onclick="pull('${k}')">Tarik Nilai Guru</button> <button class="btn g" onclick="doSync('${k}')">Kirim Gabung</button> ${m?`<button class="btn ${m.locked?'':'r'}" onclick="lockCls('${k}',${m.locked?0:1})">${m.locked?'Buka Kunci':'Kunci'}</button>`:''}</td></tr>`}).join('')}</table></div></div>`};
-const _d=V.dash;V.dash=()=>{const k=CK(),lk=S.lk[k]&&S.lk[k].on,ok=synced(k);return`<div class="card"><h2>Penyimpanan &amp; Sinkronisasi</h2><p class="note">${isAdm()?'Sebagai Admin, klik <b>Sinkronkan Semua Kelas</b> untuk menggabungkan biodata terbaru dengan nilai yang sudah diinput para guru.':'Cukup klik <b>Sinkronkan Sekarang</b> setiap selesai bekerja — sistem otomatis mengambil info terbaru dari Admin sekaligus mengamankan nilai Anda ke server.'}${lk?' <b>Kelas ini sudah FINAL (terkunci).</b>':''}</p><div class="row">${isAdm()?`<button class="btn" data-keep onclick="syncAll()">Sinkronkan Semua Kelas (Gabung Aman)</button><button class="btn g" data-keep onclick="pull('${k}')">Tarik Nilai Kelas Ini</button><button class="btn g" data-keep onclick="lockCls('${k}',${lk?0:1})">${lk?'Buka Kunci':'Kunci'} Kelas Ini</button>`:`<button class="btn" data-keep onclick="doSync()" ${lk?'disabled':''}>${ok?'✓ Data Sudah Sinkron':'Sinkronkan Sekarang'}</button><button class="btn g" data-keep ${ok||lk?'disabled':''} title="${ok?'Data sudah sama dengan pusat':'Batalkan perubahan lokal & ambil ulang data pusat'}" onclick="ask('Batalkan semua perubahan di laptop ini yang BELUM disinkronkan dan kembalikan ke data terakhir dari server pusat?',async()=>{if(await pull('${k}'))sv()})">↺ Batal Edit / Tarik Ulang Data Pusat</button>${lk?'':'<button class="btn r" data-keep onclick="finalisasi()">Finalisasi &amp; Kunci Nilai</button>'}`}</div></div>`+_d()};
-S.allQ='';S.allK='';
-function moveSiswa(fromK,sid,toK){if(!toK||fromK==toK)return;const src=S.c[fromK];if(!src)return;const idx=src.siswa.findIndex(x=>x.id==sid);if(idx<0)return;const s=src.siswa[idx];
-ask('Pindahkan siswa "'+s.nama+'" dari '+lbl(fromK)+' ke '+lbl(toK)+'?',()=>{
-const dst=wc(toK,()=>C());
-if(dst.siswa.some(x=>s.nisn?x.nisn==s.nisn:x.nama.toLowerCase()==s.nama.toLowerCase()))return msg('Siswa dengan nama/NISN yang sama sudah ada di '+lbl(toK)+'.');
-src.siswa.splice(idx,1);dst.siswa.push(s);sv();draw();toast(s.nama+' dipindahkan ke '+lbl(toK)+'. Jangan lupa Sinkronkan Semua Data.')})}
 V.allsiswa=()=>{if(!isAdm())return'';const q=(S.allQ||'').toLowerCase().trim(),fk=S.allK||'';let list=[];
 CLS.forEach(k=>{if(fk&&fk!=k)return;const c=S.c[k];if(!c||!c.siswa)return;c.siswa.forEach(s=>{if(q&&!s.nama.toLowerCase().includes(q)&&!(s.nisn||'').includes(q)&&!(s.nis||'').includes(q))return;list.push({k,s})})});
 return '\x3cdiv class="card">\x3ch2>Data Semua Siswa ('+list.length+' siswa)\x3c/h2>\x3cp class="note">Gunakan pencarian nama atau filter kelas untuk menemukan siswa, lalu ubah pilihan pada kolom "Pindah ke Kelas" untuk memindahkan kelas.\x3c/p>\x3cdiv class="row">\x3cinput style="min-width:240px" value="'+esc(S.allQ||'')+'" placeholder="Cari nama, NISN, atau NIS..." oninput="S.allQ=this.value;draw();const el=document.querySelector(\'#mn input\');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}">\x3cselect onchange="S.allK=this.value;draw()">\x3coption value="">Semua Kelas\x3c/option>'+CLS.map(k=>'\x3coption value="'+k+'"'+(fk==k?' selected':'')+'>'+lbl(k)+'\x3c/option>').join('')+'\x3c/select>'+(S.allQ||S.allK?'\x3cbutton class="btn g" onclick="S.allQ=\'\';S.allK=\'\';draw()">Reset Filter\x3c/button>':'')+'\x3c/div>\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>No\x3c/th>\x3cth>Kelas Saat Ini\x3c/th>\x3cth>Nama Siswa\x3c/th>\x3cth>NISN / NIS\x3c/th>\x3cth>JK\x3c/th>\x3cth>Agama\x3c/th>\x3cth>Orang Tua / Wali\x3c/th>\x3cth>Pindah ke Kelas\x3c/th>\x3c/tr>'+(list.length?list.map((it,i)=>'\x3ctr>\x3ctd>'+(i+1)+'\x3c/td>\x3ctd>\x3cb>'+lbl(it.k)+'\x3c/b>\x3c/td>\x3ctd>'+esc(it.s.nama)+'\x3c/td>\x3ctd>'+esc(it.s.nisn||'-')+' / '+esc(it.s.nis||'-')+'\x3c/td>\x3ctd>'+esc(it.s.jk)+'\x3c/td>\x3ctd>'+esc(it.s.agama)+'\x3c/td>\x3ctd>'+esc(it.s.ortu||'-')+'\x3c/td>\x3ctd>\x3cselect onchange="moveSiswa(\''+it.k+'\',\''+it.s.id+'\',this.value);this.value=\''+it.k+'\'">'+CLS.map(k=>'\x3coption value="'+k+'"'+(k==it.k?' selected':'')+'>'+lbl(k)+(k==it.k?' (Saat ini)':'')+'</option>').join('')+'\x3c/select>\x3c/td>\x3c/tr>').join(''):'\x3ctr>\x3ctd colspan="8" style="text-align:center;color:var(--m)">Tidak ada data siswa yang cocok.\x3c/td>\x3c/tr>')+'\x3c/table>\x3c/div>\x3c/div>'};

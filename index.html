@@ -1126,7 +1126,7 @@ V.tp = () => {
     V.nilai = () => {
       const c = C(), avM = myMapels(c); if (!avM.find(m => m.id == S.mp)) S.mp = avM[0]?.id || ''; const m = avM.find(x => x.id == S.mp); if (!m) return '\x3cdiv class="card">Belum ada mapel.\x3c/div>';
       const mx = Math.max(0, ...c.siswa.map(s => tpOf(m, s).length)), bTp = m.bs !== undefined ? m.bf : (m.bf === 50 ? 40 : m.bf), bSts = m.bs !== undefined ? m.bs : (m.bf === 50 ? 30 : 0), bSas = Math.max(0, 100 - bTp - bSts);
-      return '\x3cdiv class="card">\x3ch2>Input Nilai Semester ' + c.sem + '\x3c/h2>\x3cdiv class="row">\x3cselect onchange="S.mp=this.value;draw()">' + avM.map(x => '\x3coption value="' + x.id + '"' + (x.id == S.mp ? ' selected' : '') + '>' + esc(x.nama) + '\x3c/option>').join('') + '\x3c/select>\x3cspan class="note">KKM ' + m.kkm + ' • TP ' + bTp + '% • STS ' + bSts + '% • SAS ' + bSas + '%\x3c/span>\x3cbutton class="btn g" onclick="dlNilaiTpl()">Unduh Template Excel\x3c/button>\x3clabel class="btn g">Impor Nilai Excel\x3cinput type="file" accept=".xlsx,.xls,.csv" hidden onchange="impNilai(this)">\x3c/label>\x3cbutton class="btn r" onclick="delAllN()">Hapus Semua Nilai Mapel Ini\x3c/button>\x3c/div>' + (mx ? '' : '\x3cp class="note">Mapel ini belum punya TP. Isi di menu TP Mapel atau TP Agama.\x3c/p>') + '\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>No\x3c/th>\x3cth>Nama\x3c/th>' + Array.from({length: mx}, (_, i) => '\x3cth>TP ' + (i + 1) + '\x3c/th>').join('') + '\x3cth>STS\x3c/th>\x3cth>SAS\x3c/th>\x3cth>Akhir\x3c/th>\x3cth>Status\x3c/th>\x3c/tr>' + c.siswa.map((s, i) => {const n = M().n[s.id]?.[m.id] || {}, t = tpv(n), T = tpOf(m, s); return '\x3ctr>\x3ctd>' + (i + 1) + '\x3c/td>\x3ctd>' + esc(s.nama) + (m.ag ? ' \x3cspan class="note">(' + s.agama + ')\x3c/span>' : '') + '\x3c/td>' + Array.from({length: mx}, (_, j) => j < T.length ? '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(t[j]) + '" oninput="nin(this,\'' + s.id + '\',' + j + ')" onblur="fx(this)">\x3c/td>' : '\x3ctd>\x3c/td>').join('') + '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.sts) + '" oninput="nin(this,\'' + s.id + '\',\'sts\')" onblur="fx(this)">\x3c/td>\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.s) + '" oninput="nin(this,\'' + s.id + '\',\'s\')" onblur="fx(this)">\x3c/td>\x3ctd id="a' + s.id + '">\x3c/td>\x3ctd id="t' + s.id + '">\x3c/td>\x3c/tr>'}).join('') + '\x3c/table>\x3c/div>\x3cdetails style="margin-top:8px">\x3csummary>Daftar TP\x3c/summary>' + (m.ag ? AG : [null]).map(a => {const T = tpOf(m, {agama: a}); return T.length ? '\x3cp>\x3cb>' + (a || '') + '\x3c/b>\x3c/p>\x3col>' + T.map(x => '\x3cli>' + esc(x) + '\x3c/li>').join('') + '\x3c/ol>' : ''}).join('') + '\x3c/details>\x3c/div>'
+      return '\x3cdiv class="card">\x3ch2>Input Nilai Semester ' + c.sem + '\x3c/h2>\x3cdiv class="row">\x3cselect onchange="S.mp=this.value;draw()">' + avM.map(x => '\x3coption value="' + x.id + '"' + (x.id == S.mp ? ' selected' : '') + '>' + esc(x.nama) + '\x3c/option>').join('') + '\x3c/select>\x3cspan class="note">KKM ' + m.kkm + ' • TP ' + bTp + '% • STS ' + bSts + '% • SAS ' + bSas + '%\x3c/span>' + (isMapel() ? '\x3cbutton class="btn" onclick="printNilaiMapel()">🖨️ Cetak Daftar Nilai\x3c/button>\x3cbutton class="btn g" onclick="dlNilaiMapel()">📥 Unduh Excel Nilai\x3c/button>' : '') + '\x3cbutton class="btn g" onclick="dlNilaiTpl()">Unduh Template Excel\x3c/button>\x3clabel class="btn g">Impor Nilai Excel\x3cinput type="file" accept=".xlsx,.xls,.csv" hidden onchange="impNilai(this)">\x3c/label>\x3cbutton class="btn r" onclick="delAllN()">Hapus Semua Nilai Mapel Ini\x3c/button>\x3c/div>' + (mx ? '' : '\x3cp class="note">Mapel ini belum punya TP. Isi di menu TP Mapel atau TP Agama.\x3c/p>') + '\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>No\x3c/th>\x3cth>Nama\x3c/th>' + Array.from({length: mx}, (_, i) => '\x3cth>TP ' + (i + 1) + '\x3c/th>').join('') + '\x3cth>STS\x3c/th>\x3cth>SAS\x3c/th>\x3cth>Akhir\x3c/th>\x3cth>Status\x3c/th>\x3c/tr>' + c.siswa.map((s, i) => {const n = M().n[s.id]?.[m.id] || {}, t = tpv(n), T = tpOf(m, s); return '\x3ctr>\x3ctd>' + (i + 1) + '\x3c/td>\x3ctd>' + esc(s.nama) + (m.ag ? ' \x3cspan class="note">(' + s.agama + ')\x3c/span>' : '') + '\x3c/td>' + Array.from({length: mx}, (_, j) => j < T.length ? '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(t[j]) + '" oninput="nin(this,\'' + s.id + '\',' + j + ')" onblur="fx(this)">\x3c/td>' : '\x3ctd>\x3c/td>').join('') + '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.sts) + '" oninput="nin(this,\'' + s.id + '\',\'sts\')" onblur="fx(this)">\x3c/td>\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.s) + '" oninput="nin(this,\'' + s.id + '\',\'s\')" onblur="fx(this)">\x3c/td>\x3ctd id="a' + s.id + '">\x3c/td>\x3ctd id="t' + s.id + '">\x3c/td>\x3c/tr>'}).join('') + '\x3c/table>\x3c/div>\x3cdetails style="margin-top:8px">\x3csummary>Daftar TP\x3c/summary>' + (m.ag ? AG : [null]).map(a => {const T = tpOf(m, {agama: a}); return T.length ? '\x3cp>\x3cb>' + (a || '') + '\x3c/b>\x3c/p>\x3col>' + T.map(x => '\x3cli>' + esc(x) + '\x3c/li>').join('') + '\x3c/ol>' : ''}).join('') + '\x3c/details>\x3c/div>'
     };
     function sn(sid, k, v) {const m = C().mapel.find(x => x.id == S.mp); v = pn(v); const n = M().n; n[sid] = n[sid] || {}; const o = n[sid][m.id] = n[sid][m.id] || {}; if (!o.t) o.t = tpv(o).slice(); if (k == 's') o.s = v; else if (k == 'sts') o.sts = v; else o.t[k] = v; sv(); ref(sid, m)}
     function ref(sid, m) {
@@ -1159,6 +1159,82 @@ V.tp = () => {
         } catch (x) {msg('File Excel nilai tidak valid.')} el.value = ''
       }; r.readAsArrayBuffer(f)
     }
+        function dataNilaiMapel() {
+      const c = C(), m = c.mapel.find(x => x.id == S.mp) || myMapels(c)[0];
+      if (!m) return null;
+      const mx = Math.max(0, ...c.siswa.map(s => tpOf(m, s).length));
+      const head = ['No', 'Nama Siswa', 'NISN', ...Array.from({length: mx}, (_, i) => 'TP ' + (i + 1)), 'STS', 'SAS', 'Nilai Akhir', 'Predikat / Status', 'Deskripsi Capaian Kompetensi'];
+      const rows = c.siswa.map((s, i) => {
+        const n = M().n[s.id]?.[m.id] || {}, t = tpv(n), a = akhir(s.id, m);
+        return [
+          i + 1,
+          s.nama + (m.ag ? ' (' + (s.agama || '-') + ')' : ''),
+          s.nisn || '-',
+          ...Array.from({length: mx}, (_, j) => (t[j] !== '' && t[j] !== undefined && t[j] !== null) ? +t[j] : ''),
+          (n.sts !== '' && n.sts !== undefined && n.sts !== null) ? +n.sts : '',
+          (n.s !== '' && n.s !== undefined && n.s !== null) ? +n.s : '',
+          a ?? '',
+          a === null ? '-' : (a >= m.kkm ? 'Tuntas' : 'Belum Tuntas'),
+          desc(s, m) || '-'
+        ];
+      });
+      return {c, m, mx, head, rows};
+    }
+
+    function printNilaiMapel() {
+      const d = dataNilaiMapel(); if (!d) return;
+      const {c, m, mx, head, rows} = d, sc = S.sch;
+      const numEnd = 3 + mx + 3;
+      const th = head.map(h => '\x3cth>' + esc(h) + '\x3c/th>').join('');
+      const tr = rows.map(r => '\x3ctr>' + r.map((v, j) => {
+        const cls = j == 1 || j == head.length - 1 ? 'l' : 'c';
+        const val = (typeof v === 'number' && j >= 3 && j < numEnd) ? fmt(v) : v;
+        return '\x3ctd class="' + cls + '">' + esc(val) + '\x3c/td>';
+      }).join('') + '\x3c/tr>').join('');
+      const html = '\x3c!DOCTYPE html>\x3chtml lang="id">\x3cmeta charset="utf-8">\x3ctitle>Daftar Nilai ' + esc(m.nama) + ' - Kelas ' + S.k + S.r + '\x3c/title>\x3cstyle>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;font-size:10px;color:#000;background:#fff;margin:0;padding:12px}@media screen{body{background:#94a3b8;padding:16px}.wrap-nm{background:#fff;max-width:297mm;margin:0 auto;padding:12mm;box-shadow:0 4px 16px rgba(0,0,0,.25)}}.kop{display:flex;align-items:center;gap:12px;border-bottom:3px double #000;padding:0 20px 8px;margin-bottom:10px}.kop-t{flex:1;text-align:center;line-height:1.3}.meta{margin:8px 0;font-size:11px;font-weight:bold;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}table.tb{width:100%;border-collapse:collapse;margin-top:6px}table.tb th,table.tb td{border:1px solid #000;padding:4px 4px;vertical-align:middle}table.tb th{background:#dbe8f7;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.c{text-align:center}.l{text-align:left}.ttd{display:flex;justify-content:space-between;margin-top:22px;padding:0 24px;font-size:11px;page-break-inside:avoid}.ttd>div{width:250px;text-align:center}\x3c/style>\x3cbody>\x3cdiv class="wrap-nm">' +
+        '\x3cdiv class="kop">' + (sc.logo ? '\x3cimg src="' + sc.logo + '" style="height:64px;width:auto">' : '') + '\x3cdiv class="kop-t">\x3cdiv style="font-size:12px;font-weight:bold">' + esc(sc.pemda || '') + '\x3c/div>\x3cdiv style="font-size:12px;font-weight:bold">' + esc(sc.dinas || '') + '\x3c/div>\x3cdiv style="font-size:15px;font-weight:bold">' + esc(sc.nama || '') + '\x3c/div>\x3cdiv style="font-size:10.5px">' + esc(sc.alamat || '') + '\x3c/div>\x3c/div>' + (sc.logo ? '\x3cdiv style="width:64px">\x3c/div>' : '') + '\x3c/div>' +
+        '\x3ch3 style="margin:2px 0;text-align:center;font-size:13px">DAFTAR NILAI MATA PELAJARAN\x3c/h3>' +
+        '\x3cdiv class="meta">\x3cspan>Mata Pelajaran : ' + esc(m.nama) + ' (KKM: ' + m.kkm + ')\x3c/span>\x3cspan>Kelas : ' + S.k + S.r + ' &nbsp;|&nbsp; Semester : ' + c.sem + ' &nbsp;|&nbsp; Tahun Ajaran : ' + esc(c.ta) + '\x3c/span>\x3c/div>' +
+        '\x3ctable class="tb">\x3ctr>' + th + '\x3c/tr>' + tr + '\x3c/table>' +
+        '\x3cdiv class="ttd">\x3cdiv>Mengetahui,\x3cbr>Wali Kelas ' + S.k + S.r + '\x3cdiv style="height:56px">\x3c/div>\x3cu>' + esc(c.wali || '........................................') + '\x3c/u>\x3cbr>NIP. ' + esc(c.nip || '-') + '\x3c/div>\x3cdiv>' + esc(c.tgl || 'Margamulya, ..............................') + '\x3cbr>Guru Mata Pelajaran\x3cdiv style="height:56px">\x3c/div>\x3cu>' + esc((A && A.nama) || '........................................') + '\x3c/u>\x3cbr>NIP. -\x3c/div>\x3c/div>' +
+        '\x3c/div>\x3c/body>\x3c/html>';
+      showPreview('Daftar Nilai ' + m.nama + ' (' + lbl(CK()) + ')', html);
+    }
+
+    function dlNilaiMapel() {
+      const d = dataNilaiMapel(); if (!d) return;
+      const {c, m, mx, head, rows} = d, sc = S.sch, numEnd = 3 + mx + 3, cols = head.length;
+      const ln = {style: 'thin', color: {rgb: '000000'}}, bd = {top: ln, bottom: ln, left: ln, right: ln};
+      const aoa = [
+        ['DAFTAR NILAI MATA PELAJARAN - ' + sc.nama],
+        ['Mapel: ' + m.nama + ' | Kelas ' + S.k + S.r + ' | Semester ' + c.sem + ' | TA ' + c.ta],
+        [],
+        head,
+        ...rows,
+        [],
+        ['Mengetahui,', ...Array(Math.max(1, cols - 3)).fill(''), c.tgl || 'Margamulya, ..............................'],
+        ['Wali Kelas ' + S.k + S.r, ...Array(Math.max(1, cols - 3)).fill(''), 'Guru Mata Pelajaran'],
+        [], [], [],
+        [c.wali || '.....................', ...Array(Math.max(1, cols - 3)).fill(''), (A && A.nama) || '.....................'],
+        ['NIP. ' + (c.nip || '-'), ...Array(Math.max(1, cols - 3)).fill(''), 'NIP. -']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      [0, 1].forEach(r => {ws[XLSX.utils.encode_cell({r, c: 0})].s = {font: {bold: true, sz: r ? 11 : 13}, alignment: {horizontal: 'center'}}});
+      [head, ...rows].forEach((row, i) => row.forEach((_, j) => {
+        const a = XLSX.utils.encode_cell({r: 3 + i, c: j});
+        if (!ws[a]) ws[a] = {t: 's', v: ''};
+        ws[a].s = i == 0
+          ? {font: {bold: true, color: {rgb: 'FFFFFF'}}, fill: {patternType: 'solid', fgColor: {rgb: '1E5BD8'}}, border: bd, alignment: {horizontal: 'center', vertical: 'center', wrapText: true}}
+          : {border: bd, alignment: {horizontal: (j == 1 || j == cols - 1) ? 'left' : 'center', vertical: 'center', wrapText: j == cols - 1}, ...(j >= 3 && j < numEnd ? {numFmt: '0.00'} : {})};
+      }));
+      ws['!cols'] = head.map((h, j) => ({wch: j == cols - 1 ? 42 : Math.max(h.length, ...rows.map(r => String(r[j] ?? '').length)) + 3}));
+      ws['!merges'] = [{s: {r: 0, c: 0}, e: {r: 0, c: cols - 1}}, {s: {r: 1, c: 0}, e: {r: 1, c: cols - 1}}];
+      ws['!pageSetup'] = {orientation: 'landscape', paperSize: 9, fitToWidth: 1, fitToHeight: 0};
+      const w = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(w, ws, 'Daftar Nilai');
+      dl('Daftar-Nilai-' + m.nama.replace(/[^a-zA-Z0-9]/g, '-') + '-Kelas-' + S.k + S.r + '-Smt' + c.sem + '.xlsx', XLSX.write(w, {type: 'array', bookType: 'xlsx'}));
+    }
+
     V.eks = () => {
       const c = C(); return '\x3cdiv class="card">\x3ch2>Ekstrakurikuler\x3c/h2>\x3cdiv class="row">' + c.ekskul.map(e => '\x3cspan>\x3cinput value="' + esc(e.nama) + '" onchange="C().ekskul.find(x=>x.id==\'' + e.id + '\').nama=this.value;sv();draw()"> \x3cbutton class="btn r" onclick="C().ekskul=C().ekskul.filter(x=>x.id!=\'' + e.id + '\');sv();draw()">x\x3c/button>\x3c/span>').join('') + '\x3cbutton class="btn" onclick="C().ekskul.push({id:uid(),nama:\'Ekskul Baru\'});sv();draw()">+ Tambah\x3c/button>\x3c/div>' +
         '\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>Nama\x3c/th>' + c.ekskul.map(e => '\x3cth>' + esc(e.nama) + '\x3c/th>').join('') + '\x3c/tr>' + c.siswa.map(s => '\x3ctr>\x3ctd>' + esc(s.nama) + '\x3c/td>' + c.ekskul.map(e => '\x3ctd>\x3cselect onchange="se(\'' + s.id + '\',\'' + e.id + '\',this.value)">' + ['', 'Sangat Baik', 'Baik', 'Cukup'].map(p => '\x3coption' + ((M().e[s.id] || {})[e.id] == p ? ' selected' : '') + '>' + p + '\x3c/option>').join('') + '\x3c/select>\x3c/td>').join('') + '\x3c/tr>').join('') + '\x3c/table>\x3c/div>\x3c/div>'
@@ -1883,15 +1959,21 @@ function showAbout() {
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.0.2';
+const APP_VER = '2.0.3';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Penambahan tombol Cetak Daftar Nilai (PDF/Print) & Unduh Excel khusus Guru Mapel pada menu Input Nilai'
+  ],
+  '2.0.2': [
     'Fitur pembaruan aplikasi otomatis langsung dari dalam aplikasi (Hot-Update)',
     'Dukungan penuh akun Guru Mapel (dapat mengampu beberapa mapel & lintas kelas 1–6)',
     'Sinkronisasi Tujuan Pembelajaran (TP) antarperangkat berbasis nama mata pelajaran',
     'Indikator tanggal & jam WIB aktif pada bagian atas layar',
     'Pemberitahuan otomatis daftar pembaruan setelah proses update selesai'
+  ],
+  '2.0.1': [
+    'Rilis awal Aplikasi Rapor Kurikulum Merdeka SDN 16 Kikim Timur'
   ]
 };
 

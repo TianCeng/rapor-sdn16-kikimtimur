@@ -1449,7 +1449,7 @@ function legerData(){const c=C();
 }
 V.leger=()=>{const{head,rows,stats,nc,mName}=legerData(),c=C();
 const renderRow=(r,isStat)=>'\x3ctr'+(isStat?' style="font-weight:bold;background:var(--bg)"':'')+'>'+r.map((x,j)=>'\x3ctd>'+esc(typeof x=='number'&&j>3&&j<4+nc?fmt(x):x)+'\x3c/td>').join('')+'\x3c/tr>';
-return '\x3cdiv class="card">\x3ch2>Leger Nilai '+(mName?esc(mName)+' — ':'')+'Kelas '+S.k+S.r+' Semester '+c.sem+'\x3c/h2>\x3cdiv class="row">\x3cbutton class="btn" onclick="printLeger()">Cetak Leger\x3c/button>\x3cbutton class="btn g" onclick="dlLeger()">Unduh Excel\x3c/button>\x3c/div>\x3cp class="note">'+(isMapel()?'Rekap rincian nilai TP, STS, SAS, dan Nilai Akhir khusus mata pelajaran yang Anda ampu.':'Peringkat hanya untuk siswa yang nilai semua mapelnya sudah lengkap. Mapel agama memakai nilai sesuai agama masing-masing siswa.')+'\x3c/p>\x3cdiv class="tw">\x3ctable>\x3ctr>'+head.map(h=>'\x3cth>'+esc(h)+'\x3c/th>').join('')+'\x3c/tr>'+rows.map(r=>renderRow(r,0)).join('')+stats.map(r=>renderRow(r,1)).join('')+'\x3c/table>\x3c/div>\x3c/div>'};
+return '\x3cdiv class="card">\x3ch2>Leger Nilai '+(mName?esc(mName)+' — ':'')+'Kelas '+S.k+S.r+' Semester '+c.sem+'\x3c/h2>\x3cdiv class="row">\x3cbutton class="btn" onclick="printLeger()">Cetak Leger\x3c/button>\x3cbutton class="btn g" onclick="dlLeger()">Unduh Excel\x3c/button>' + (!isMapel() ? '\x3cbutton class="btn g" style="border-color:#0f766e;color:#0f766e" onclick="exportWebsiteXlsx(0)">🌐 Export Website (Kelas Ini)\x3c/button>' : '') + (isAdm() ? '\x3cbutton class="btn" style="background:#0f766e" onclick="exportWebsiteXlsx(1)">🌐 Export Website (Semua Kelas)\x3c/button>' : '') + '\x3c/div>\x3cp class="note">'+(isMapel()?'Rekap rincian nilai TP, STS, SAS, dan Nilai Akhir khusus mata pelajaran yang Anda ampu.':'Peringkat hanya untuk siswa yang nilai semua mapelnya sudah lengkap. Mapel agama memakai nilai sesuai agama masing-masing siswa.')+'\x3c/p>\x3cdiv class="tw">\x3ctable>\x3ctr>'+head.map(h=>'\x3cth>'+esc(h)+'\x3c/th>').join('')+'\x3c/tr>'+rows.map(r=>renderRow(r,0)).join('')+stats.map(r=>renderRow(r,1)).join('')+'\x3c/table>\x3c/div>\x3c/div>'};
 function printLeger(){const{head,rows,stats,nc,mName}=legerData(),c=C(),sc=S.sch;
 const th=head.map(h=>'\x3cth>'+esc(h)+'\x3c/th>').join('');
 const tr=rows.map(r=>'\x3ctr>'+r.map((x,j)=>'\x3ctd class="'+(j==1?'l':'c')+'">'+esc(typeof x=='number'&&j>3&&j<4+nc?fmt(x):x)+'\x3c/td>').join('')+'\x3c/tr>').join('');
@@ -1467,6 +1467,101 @@ ws['!cols']=head.map((_,j)=>({wch:Math.max(...all.map(r=>String(r[j]??'').length
 ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:cols-1}},{s:{r:1,c:0},e:{r:1,c:cols-1}}];
 ws['!pageSetup']={orientation:'landscape',paperSize:9,fitToWidth:1,fitToHeight:0};
 const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,ws,'Leger');dl('leger-'+(mName?mName.replace(/[^a-zA-Z0-9]/g,'-')+'-':'')+S.k+S.r+'-smt'+c.sem+'.xlsx',XLSX.write(w,{type:'array',bookType:'xlsx'}))}
+
+function exportWebsiteXlsx(semua) {
+  const keys = semua ? CLS.filter(k => S.c[k] && S.c[k].siswa && S.c[k].siswa.length) : [CK()];
+  if (!keys.length) return msg('Tidak ada data siswa untuk diekspor.');
+
+  const curC = C(), curSem = curC.sem;
+  const mapelSet = [];
+  keys.forEach(k => {
+    const c = S.c[k]; if (!c) return;
+    (c.mapel || []).forEach(m => {
+      const nm = m.ag ? 'Pendidikan Agama dan Budi Pekerti' : m.nama.trim();
+      if (nm && !mapelSet.includes(nm)) mapelSet.push(nm);
+    });
+  });
+
+  const head = [
+    'nisn', 'nama_siswa', 'tempat_lahir', 'tanggal_lahir',
+    'jenis_kelamin', 'kelas', 'tahun_ajaran', 'semester',
+    'catatan_wali_kelas', ...mapelSet
+  ];
+  const rows = [];
+
+  keys.forEach(k => {
+    wc(k, () => {
+      const c = C(), s0 = c.sem;
+      c.sem = curSem;
+      try {
+        const p = parseKey(k);
+        const klsStr = p ? String(p.k) : String(k);
+        const semStr = c.sem == 1 ? 'Ganjil' : 'Genap';
+        (c.siswa || []).forEach(s => {
+          const cat = (M().k[s.id] && M().k[s.id].cat) ? M().k[s.id].cat.trim() : '';
+          const tglStr = pd(s.tgl) || String(s.tgl || '').trim();
+          const jkStr = s.jk === 'P' ? 'Perempuan' : (s.jk === 'L' ? 'Laki-laki' : '');
+          const nisnRaw = String(s.nisn || '').trim();
+          const nisnStr = nisnRaw ? (/^\d+$/.test(nisnRaw) ? nisnRaw.padStart(10, '0') : nisnRaw) : '';
+
+          const nilaiCols = mapelSet.map(hdrNm => {
+            const mObj = (c.mapel || []).find(m => (m.ag ? 'Pendidikan Agama dan Budi Pekerti' : m.nama.trim()) === hdrNm);
+            if (!mObj) return '';
+            const val = akhir(s.id, mObj);
+            return val === null || val === undefined || isNaN(val) ? '' : Number(val);
+          });
+
+          rows.push([
+            nisnStr,
+            s.nama || '',
+            s.tl || '',
+            tglStr,
+            jkStr,
+            klsStr,
+            c.ta || '',
+            semStr,
+            cat,
+            ...nilaiCols
+          ]);
+        });
+      } finally {
+        c.sem = s0;
+      }
+    });
+  });
+
+  if (!rows.length) return msg('Data siswa pada kelas yang dipilih masih kosong.');
+
+  const aoa = [head, ...rows];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+  rows.forEach((_, idx) => {
+    const r = idx + 1;
+    const cellNisn = XLSX.utils.encode_cell({ r, c: 0 });
+    if (!ws[cellNisn]) ws[cellNisn] = { t: 's', v: '' };
+    ws[cellNisn].t = 's';
+    ws[cellNisn].z = '@';
+
+    const cellTgl = XLSX.utils.encode_cell({ r, c: 3 });
+    if (ws[cellTgl]) { ws[cellTgl].t = 's'; ws[cellTgl].z = '@'; }
+
+    const cellKls = XLSX.utils.encode_cell({ r, c: 5 });
+    if (ws[cellKls]) { ws[cellKls].t = 's'; ws[cellKls].z = '@'; }
+  });
+
+  ws['!cols'] = head.map((h, j) => ({
+    wch: j === 8 ? 38 : Math.max(h.length + 3, ...rows.map(r => String(r[j] ?? '').length + 2))
+  }));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data_Siswa_Nilai_Kelas');
+
+  const lblKelas = semua ? 'Semua_Kelas' : ('Kelas_' + CK());
+  const lblSem = curSem == 1 ? 'Ganjil' : 'Genap';
+  dl('Export_Website_Rapor_' + lblKelas + '_' + lblSem + '.xlsx', XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+  toast('File Excel Website berhasil diunduh (' + rows.length + ' siswa).');
+}
+
 
 // ================= [BAGIAN C] LOGIN, MULTI-MAPEL, SMARTMERGE, AKUN GURU =================
 /* ===== LOGIN, AKUN, SINKRONISASI ===== */
@@ -1697,7 +1792,7 @@ function editU(u){
 const delU=u=>ask('Hapus akun '+u+'?',()=>{const c=UC();c.users=c.users.filter(x=>x.username!=u);c.dirty=1;sUC(c);draw()});
 V.akun=()=>{if(!isAdm())return'';const c=UC();return`<div class="card"><h2>Manajemen Akun Guru</h2><div class="f"><div><label>Nama Guru</label><input id="an"></div><div><label>Username</label><input id="au" autocapitalize="off"></div><div><label>Password (min. 6 karakter)</label><input id="ap" type="password"></div><div><label>Pilihan Kelas</label><select id="ak"><option value="ALL">Semua Kelas (Kelas 1–6)</option>${CLS.map(k=>`<option value="${k}">${lbl(k)}</option>`).join('')}</select></div></div><div style="margin-top:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Pilihan Mata Pelajaran (Centang "Semua Mapel" untuk Wali Kelas, atau centang beberapa mapel tertentu)</label>${mpCheckHtml('add_mp_box','ALL')}</div><div class="row" style="margin-top:12px"><button class="btn" onclick="addU()">Tambah Akun</button><button class="btn g" onclick="syncUsers()">Kirim Akun ke Pusat</button><span class="bd ${c.dirty?'w':''}">${c.dirty?'Belum dikirim ke pusat':'Terkirim'+(c.sentAt?': '+fmtDT(c.sentAt):'')}</span></div><div class="tw"><table><tr><th>Nama</th><th>Username</th><th>Kelas</th><th>Mata Pelajaran</th><th></th></tr>${c.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td>${u.role=='admin'||uKelas(u)=='ALL'?'Semua Kelas':lbl(uKelas(u))}</td><td>${u.role=='admin'?'Semua Mapel':esc(lblMapel(uMapels(u).join(',')))}</td><td><button class="btn g" onclick="editU('${u.username}')">Edit</button> ${u.role=='admin'?'':`<button class="btn r" onclick="delU('${u.username}')">Hapus</button>`}</td></tr>`).join('')}</table></div></div>`};
 V.rekap=()=>{if(!isAdm())return'';const us=UC().users,ks=CLS.filter(k=>(S.c[k]&&S.c[k].siswa.length)||S.cloud.meta[k]||us.some(u=>u.kelas==k));
-return`<div class="card"><h2>Rekap &amp; Status Sinkronisasi Semua Kelas</h2><div class="row"><button class="btn" onclick="syncAll()">Sinkronkan Semua Kelas (Gabung Aman)</button></div><p class="note">Status hijau berarti data di laptop Admin &amp; server pusat sudah sama. Jika guru baru saja input nilai, klik <b>Tarik Nilai Guru</b> untuk melihat hasilnya.</p><div class="tw"><table><tr><th>Kelas</th><th>Guru</th><th>Siswa</th><th>Nilai</th><th>Status Sinkron</th><th>Kunci</th><th>Aksi</th></tr>${ks.map(k=>{const m=S.cloud.meta[k],p=parseKey(k),sy=S.sy[k],g=us.filter(u=>u.kelas==k).map(u=>esc(u.nama)).join(', ')||'-',st=S.c[k]&&S.c[k].siswa.length?wc(k,stat):null;
+return`<div class="card"><h2>Rekap &amp; Status Sinkronisasi Semua Kelas</h2><div class="row"><button class="btn" onclick="syncAll()">Sinkronkan Semua Kelas (Gabung Aman)</button><button class="btn" style="background:#0f766e" onclick="exportWebsiteXlsx(1)">🌐 Export Website (Semua Kelas)</button></div><p class="note">Status hijau berarti data di laptop Admin &amp; server pusat sudah sama. Jika guru baru saja input nilai, klik <b>Tarik Nilai Guru</b> untuk melihat hasilnya.</p><div class="tw"><table><tr><th>Kelas</th><th>Guru</th><th>Siswa</th><th>Nilai</th><th>Status Sinkron</th><th>Kunci</th><th>Aksi</th></tr>${ks.map(k=>{const m=S.cloud.meta[k],p=parseKey(k),sy=S.sy[k],g=us.filter(u=>u.kelas==k).map(u=>esc(u.nama)).join(', ')||'-',st=S.c[k]&&S.c[k].siswa.length?wc(k,stat):null;
 const stBadge=!m?'<span class="bd w">Belum di pusat</span>':(sy&&synced(k)&&sy.rev>=m.rev)?'<span class="bd">✓ Sudah Sinkron</span>':(sy&&sy.rev<m.rev)?'<span class="bd" style="background:#0284c7">Update Guru ('+esc(m.by)+')</span>':'<span class="bd w">Edit Admin Belum Dikirim</span>';
 return`<tr><td><b>${lbl(k)}</b></td><td>${g}</td><td>${S.c[k]?S.c[k].siswa.length:0}</td><td>${st?st.pct+'% ('+st.avg+')':'-'}</td><td>${stBadge}<br><small class="note">${m?fmtDT(m.at):''}</small></td><td>${m&&m.locked?'🔒 Final':'Terbuka'}</td><td style="white-space:nowrap"><button class="btn g" onclick="S.k=${p.k};S.r='${p.r}';go('dash')">Buka</button> <button class="btn g" onclick="pull('${k}')">Tarik Nilai Guru</button> <button class="btn g" onclick="doSync('${k}')">Kirim Gabung</button> ${m?`<button class="btn ${m.locked?'':'r'}" onclick="lockCls('${k}',${m.locked?0:1})">${m.locked?'Buka Kunci':'Kunci'}</button>`:''}</td></tr>`}).join('')}</table></div></div>`};
 const _d=V.dash;V.dash=()=>{const k=CK(),lk=S.lk[k]&&S.lk[k].on,ok=synced(k);return`<div class="card"><h2>Penyimpanan &amp; Sinkronisasi</h2><p class="note">${isAdm()?'Sebagai Admin, klik <b>Sinkronkan Semua Kelas</b> untuk menggabungkan biodata terbaru dengan nilai yang sudah diinput para guru.':'Cukup klik <b>Sinkronkan Sekarang</b> setiap selesai bekerja — sistem otomatis mengambil info terbaru dari Admin sekaligus mengamankan nilai Anda ke server.'}${lk?' <b>Kelas ini sudah FINAL (terkunci).</b>':''}</p><div class="row">${isAdm()?`<button class="btn" data-keep onclick="syncAll()">Sinkronkan Semua Kelas (Gabung Aman)</button><button class="btn g" data-keep onclick="pull('${k}')">Tarik Nilai Kelas Ini</button><button class="btn g" data-keep onclick="lockCls('${k}',${lk?0:1})">${lk?'Buka Kunci':'Kunci'} Kelas Ini</button>`:`<button class="btn" data-keep onclick="doSync()" ${lk?'disabled':''}>${ok?'✓ Data Sudah Sinkron':'Sinkronkan Sekarang'}</button><button class="btn g" data-keep ${ok||lk?'disabled':''} title="${ok?'Data sudah sama dengan pusat':'Batalkan perubahan lokal & ambil ulang data pusat'}" onclick="ask('Batalkan semua perubahan di laptop ini yang BELUM disinkronkan dan kembalikan ke data terakhir dari server pusat?',async()=>{if(await pull('${k}'))sv()})">↺ Batal Edit / Tarik Ulang Data Pusat</button>${lk?'':'<button class="btn r" data-keep onclick="finalisasi()">Finalisasi &amp; Kunci Nilai</button>'}`}</div></div>`+_d()};
@@ -1950,19 +2045,26 @@ function showAbout() {
       </ol>
     </div>
     <div class="row" style="justify-content:flex-end;margin:0">
+		<button class="btn g" onclick="this.closest('.ov').remove();showAllChangelog()">📋 Riwayat Pembaruan</button>
     ${REMOTE_VER && REMOTE_VER.localeCompare(APP_VER, undefined, { numeric: true }) > 0
       ? `<button class="btn" onclick="this.closest('.ov').remove();updateAppOnline()">⬇️ Perbarui ke v${esc(REMOTE_VER)}</button>`
       : `<button class="btn g" onclick="this.closest('.ov').remove();updateAppOnline()">✅ Sudah Versi Terbaru (v${APP_VER})</button>`}
+	  <button class="btn g" onclick="this.closest('.ov').remove();showAllChangelog()">📋 Riwayat Pembaruan</button>
+
       <button class="btn" onclick="this.closest('.ov').remove()">Tutup</button>
     </div>
   </div>`;
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.0.3';
+const APP_VER = '2.0.4';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Penambahan fitur Export Data Siswa & Nilai untuk Website Sekolah (.xlsx) per kelas dan semua kelas',
+    'Penambahan tombol Cetak Daftar Nilai (PDF/Print) & Unduh Excel khusus Guru Mapel pada menu Input Nilai'
+  ],
+  '2.0.3': [
     'Penambahan tombol Cetak Daftar Nilai (PDF/Print) & Unduh Excel khusus Guru Mapel pada menu Input Nilai'
   ],
   '2.0.2': [
@@ -1996,6 +2098,32 @@ function showWhatsNew(ver) {
   </div>`;
   document.body.appendChild(o);
 }
+
+function showAllChangelog() {
+  const keys = Object.keys(CHANGELOG);
+  const blokHtml = keys.map((k, idx) => `
+    <div style="margin-bottom:12px;padding-bottom:10px;${idx < keys.length - 1 ? 'border-bottom:1px solid var(--l)' : ''}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-weight:700;font-size:13px;color:var(--b)">Versi ${esc(k)}</span>
+        ${k === APP_VER ? '<span style="background:#dcfce7;color:#15803d;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px">TERPASANG</span>' : ''}
+      </div>
+      <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--t)">
+        ${(CHANGELOG[k] || []).map(x => `<li>${esc(x)}</li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  const o = document.createElement('div');
+  o.className = 'ov noprint';
+  o.innerHTML = `<div class="bx" style="max-width:480px;max-height:82vh;overflow-y:auto">
+    <h3 style="margin:0 0 12px;color:var(--b)">📋 Riwayat Pembaruan Aplikasi</h3>
+    ${blokHtml}
+    <div class="row" style="justify-content:flex-end;margin:10px 0 0">
+      <button class="btn" onclick="this.closest('.ov').remove()">Tutup</button>
+    </div>
+  </div>`;
+  document.body.appendChild(o);
+}
+
 
 let REMOTE_VER = '';
 

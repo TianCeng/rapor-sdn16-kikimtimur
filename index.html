@@ -1499,8 +1499,7 @@ function exportWebsiteXlsx(semua) {
       const c = C(), s0 = c.sem;
       c.sem = curSem;
       try {
-        const p = parseKey(k);
-        const klsStr = p ? String(p.k) : String(k);
+		const klsStr = String(k).toUpperCase();
         const semStr = c.sem == 1 ? 'Ganjil' : 'Genap';
         (c.siswa || []).forEach(s => {
           const cat = (M().k[s.id] && M().k[s.id].cat) ? M().k[s.id].cat.trim() : '';

@@ -2060,13 +2060,14 @@ function showAbout() {
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.0.4';
+const APP_VER = '2.0.5';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Navigasi tombol panah 4 arah (atas, bawah, kiri, kanan) & Enter pada tabel Input Nilai',
     'Penambahan fitur Export Data Siswa & Nilai untuk Website Sekolah (.xlsx) per kelas dan semua kelas',
   ],
-  '2.0.3': [
+   '2.0.3': [
     'Penambahan tombol Cetak Daftar Nilai (PDF/Print) & Unduh Excel khusus Guru Mapel pada menu Input Nilai'
   ],
   '2.0.2': [
@@ -2077,7 +2078,7 @@ const CHANGELOG = {
     'Pemberitahuan otomatis daftar pembaruan setelah proses update selesai'
   ],
   '2.0.1': [
-    'Rilis awal Aplikasi Rapor Kurikulum Merdeka SDN 16 Kikim Timur'
+    'Rilis awal Aplikasi Rapor Kurikulum Merdeka SDN 16 Kikim Timur v2.0'
   ]
 };
 
@@ -2085,7 +2086,7 @@ function showWhatsNew(ver) {
   const items = CHANGELOG[ver] || ['Pembaruan sistem dan peningkatan stabilitas aplikasi.'];
   const o = document.createElement('div');
   o.className = 'ov noprint';
-  o.innerHTML = `<div class="bx" style="max-width:460px">
+  o.innerHTML = `<div class="bx" style="max-width:460px;max-height:85vh;overflow-y:auto">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
       <span style="background:#dcfce7;color:#15803d;font-weight:700;padding:4px 10px;border-radius:99px;font-size:12px">✨ BERHASIL DIPERBARUI</span>
       <span style="font-size:12px;color:var(--m)">Versi ${esc(ver)}</span>
@@ -2116,7 +2117,7 @@ function showAllChangelog() {
 
   const o = document.createElement('div');
   o.className = 'ov noprint';
-  o.innerHTML = `<div class="bx" style="max-width:480px;max-height:82vh;overflow-y:auto">
+  o.innerHTML = `<div class="bx" style="max-width:480px;max-height:85vh;overflow-y:auto">
     <h3 style="margin:0 0 12px;color:var(--b)">📋 Riwayat Pembaruan Aplikasi</h3>
     ${blokHtml}
     <div class="row" style="justify-content:flex-end;margin:10px 0 0">
@@ -2125,7 +2126,6 @@ function showAllChangelog() {
   </div>`;
   document.body.appendChild(o);
 }
-
 
 let REMOTE_VER = '';
 
@@ -2193,7 +2193,6 @@ async function updateAppOnline() {
     const m = html.match(/const\s+APP_VER\s*=\s*['"]([^'"]+)['"]/);
     const verServer = m ? m[1] : '';
 
-    // Jika versi lokal sudah sama atau lebih baru, jangan instal ulang!
     if (verServer && verServer.localeCompare(APP_VER, undefined, { numeric: true }) <= 0) {
       w();
       return msg('✅ Aplikasi Anda sudah menggunakan versi terbaru (v' + APP_VER + ').');
@@ -2226,7 +2225,6 @@ async function updateAppOnline() {
   v.onclick = () => typeof showAbout === 'function' && showAbout();
   document.body.appendChild(v);
 
-  // Cek otomatis pembaruan dari GitHub 2 detik setelah aplikasi dibuka & setiap kali render ulang
   setTimeout(cekVersiGithubOtomatis, 800);
   const _origDraw = typeof draw === 'function' ? draw : null;
   if (_origDraw) {
@@ -2238,30 +2236,30 @@ async function updateAppOnline() {
     };
   }
 
-document.addEventListener('keydown', e => {
-  const el = e.target;
-  if (!el || !el.classList || !el.classList.contains('nv')) return;
-  const td = el.closest('td'), tr = td && td.parentElement;
-  if (!td || !tr) return;
+  document.addEventListener('keydown', e => {
+    const el = e.target;
+    if (!el || !el.classList || !el.classList.contains('nv')) return;
+    const td = el.closest('td'), tr = td && td.parentElement;
+    if (!td || !tr) return;
 
-  if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    const col = td.cellIndex;
-    let targetTr = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling;
-    while (targetTr && !(targetTr.children[col] && targetTr.children[col].querySelector('input.nv'))) {
-      targetTr = e.key === 'ArrowUp' ? targetTr.previousElementSibling : targetTr.nextElementSibling;
+    if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const col = td.cellIndex;
+      let targetTr = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling;
+      while (targetTr && !(targetTr.children[col] && targetTr.children[col].querySelector('input.nv'))) {
+        targetTr = e.key === 'ArrowUp' ? targetTr.previousElementSibling : targetTr.nextElementSibling;
+      }
+      const nextInp = targetTr && targetTr.children[col] && targetTr.children[col].querySelector('input.nv');
+      if (nextInp) { e.preventDefault(); nextInp.focus(); nextInp.select(); }
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const rowInputs = [...tr.querySelectorAll('input.nv')];
+      const idx = rowInputs.indexOf(el);
+      const nextInp = e.key === 'ArrowRight' ? rowInputs[idx + 1] : rowInputs[idx - 1];
+      if (nextInp) { e.preventDefault(); nextInp.focus(); nextInp.select(); }
     }
-    const nextInp = targetTr && targetTr.children[col] && targetTr.children[col].querySelector('input.nv');
-    if (nextInp) { e.preventDefault(); nextInp.focus(); nextInp.select(); }
-  } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    const rowInputs = [...tr.querySelectorAll('input.nv')];
-    const idx = rowInputs.indexOf(el);
-    const nextInp = e.key === 'ArrowRight' ? rowInputs[idx + 1] : rowInputs[idx - 1];
-    if (nextInp) { e.preventDefault(); nextInp.focus(); nextInp.select(); }
-  }
-});
+  });
+})();
 
 const ftV = document.getElementById('ft_ver');
 if (ftV) ftV.textContent = APP_VER;
-
 </script>
 </body></html>

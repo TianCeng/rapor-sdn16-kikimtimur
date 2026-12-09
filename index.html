@@ -359,16 +359,21 @@
       padding: 1px 4px
     }
 
-    .ov {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, .5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 99;
-      padding: 16px
-    }
+	body:has(.ov) {
+	  overflow: hidden;
+	}
+
+	.ov {
+	  position: fixed;
+	  inset: 0;
+	  background: rgba(0, 0, 0, .5);
+	  display: flex;
+	  align-items: center;
+	  justify-content: center;
+	  overflow-y: auto;
+	  z-index: 99;
+	  padding: 16px
+	}
 
     .ov .bx {
       background: var(--c);
@@ -2027,7 +2032,7 @@ Aplikasi Rapor Kurikulum Merdeka <b>v<span id="ft_ver"></span></b>
 function showAbout() {
   const o = document.createElement('div');
   o.className = 'ov noprint';
-  o.innerHTML = `<div class="bx" style="max-width:440px">
+  o.innerHTML = `<div class="bx" style="max-width:470px;max-height:88vh;overflow-y:auto">
     <h3 style="margin:0 0 8px;color:var(--b)">Tentang Aplikasi Rapor</h3>
     <p style="margin:0 0 10px;line-height:1.5"><b>Rapor Kurikulum Merdeka v${APP_VER}</b><br>SDN 16 Kikim Timur, Kabupaten Lahat</p>
     <div style="background:var(--bg);padding:10px 12px;border-radius:8px;margin-bottom:12px;border:1px solid var(--l)">
@@ -2044,14 +2049,12 @@ function showAbout() {
         <li><b>Bantuan Akun:</b> Jika lupa password atau kunci nilai perlu dibuka, hubungi Administrator sekolah.</li>
       </ol>
     </div>
-    <div class="row" style="justify-content:flex-end;margin:0">
-		<button class="btn g" onclick="this.closest('.ov').remove();showAllChangelog()">📋 Riwayat Pembaruan</button>
-    ${REMOTE_VER && REMOTE_VER.localeCompare(APP_VER, undefined, { numeric: true }) > 0
-      ? `<button class="btn" onclick="this.closest('.ov').remove();updateAppOnline()">⬇️ Perbarui ke v${esc(REMOTE_VER)}</button>`
-      : `<button class="btn g" onclick="this.closest('.ov').remove();updateAppOnline()">✅ Sudah Versi Terbaru (v${APP_VER})</button>`}
-	  <button class="btn g" onclick="this.closest('.ov').remove();showAllChangelog()">📋 Riwayat Pembaruan</button>
-
-      <button class="btn" onclick="this.closest('.ov').remove()">Tutup</button>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">
+      <button class="btn g" style="min-height:32px;padding:5px 10px;font-size:12px" onclick="this.closest('.ov').remove();showAllChangelog()">📋 Riwayat</button>
+      ${REMOTE_VER && REMOTE_VER.localeCompare(APP_VER, undefined, { numeric: true }) > 0
+        ? `<button class="btn" style="min-height:32px;padding:5px 10px;font-size:12px" onclick="this.closest('.ov').remove();updateAppOnline()">⬇️ Update v${esc(REMOTE_VER)}</button>`
+        : `<button class="btn g" style="min-height:32px;padding:5px 10px;font-size:12px" onclick="this.closest('.ov').remove();updateAppOnline()">✅ Versi Terbaru</button>`}
+      <button class="btn" style="min-height:32px;padding:5px 12px;font-size:12px" onclick="this.closest('.ov').remove()">Tutup</button>
     </div>
   </div>`;
   document.body.appendChild(o);
@@ -2062,7 +2065,6 @@ const APP_VER = '2.0.4';
 const CHANGELOG = {
   [APP_VER]: [
     'Penambahan fitur Export Data Siswa & Nilai untuk Website Sekolah (.xlsx) per kelas dan semua kelas',
-    'Penambahan tombol Cetak Daftar Nilai (PDF/Print) & Unduh Excel khusus Guru Mapel pada menu Input Nilai'
   ],
   '2.0.3': [
     'Penambahan tombol Cetak Daftar Nilai (PDF/Print) & Unduh Excel khusus Guru Mapel pada menu Input Nilai'
@@ -2236,23 +2238,27 @@ async function updateAppOnline() {
     };
   }
 
-  document.addEventListener('keydown', e => {
-    const el = e.target;
-    if (!el || !el.classList || !el.classList.contains('nv')) return;
-    if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const td = el.closest('td'), tr = td && td.parentElement;
-      if (!td || !tr) return;
-      const col = td.cellIndex;
-      const targetTr = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling;
-      const nextInp = targetTr && targetTr.children[col] && targetTr.children[col].querySelector('input.nv');
-      if (nextInp) {
-        e.preventDefault();
-        nextInp.focus();
-        nextInp.select();
-      }
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('nv')) return;
+  const td = el.closest('td'), tr = td && td.parentElement;
+  if (!td || !tr) return;
+
+  if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const col = td.cellIndex;
+    let targetTr = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling;
+    while (targetTr && !(targetTr.children[col] && targetTr.children[col].querySelector('input.nv'))) {
+      targetTr = e.key === 'ArrowUp' ? targetTr.previousElementSibling : targetTr.nextElementSibling;
     }
-  });
-})();
+    const nextInp = targetTr && targetTr.children[col] && targetTr.children[col].querySelector('input.nv');
+    if (nextInp) { e.preventDefault(); nextInp.focus(); nextInp.select(); }
+  } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const rowInputs = [...tr.querySelectorAll('input.nv')];
+    const idx = rowInputs.indexOf(el);
+    const nextInp = e.key === 'ArrowRight' ? rowInputs[idx + 1] : rowInputs[idx - 1];
+    if (nextInp) { e.preventDefault(); nextInp.focus(); nextInp.select(); }
+  }
+});
 
 const ftV = document.getElementById('ft_ver');
 if (ftV) ftV.textContent = APP_VER;

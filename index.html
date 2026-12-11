@@ -1109,7 +1109,7 @@
     const mf = (id, k, v) => {C().mapel.find(m => m.id == id)[k] = v; sv()};
     const mg = (id, v) => {const c = C(), m = c.mapel.find(x => x.id == id); if (v == 'ag' && c.mapel.some(x => x.id != id && x.ag)) {msg('Jenis "Pendidikan Agama" hanya boleh dipilih untuk 1 mata pelajaran saja (otomatis menyesuaikan agama tiap siswa).'); draw(); return } m.ag = v == 'ag'; m.ml = v == 'ml'; m.sp = v == 'sp'; sv(); draw()};
     const addM = () => {C().mapel.push({id: uid(), nama: 'Mata Pelajaran Baru', kkm: 70, btp: 50, bsts: 20, bsas: 30, ag: 0, jns: 'wajib'}); sv(); draw()};
-    const delM = id => ask('Hapus mata pelajaran ini beserta nilainya?', () => {const c = C(); c.mapel = c.mapel.filter(m => m.id != id); [1, 2].forEach(s => Object.values(c.semData[s].n || {}).forEach(n => delete n[id])); sv(); draw()});
+    const delM = id => ask('Hapus mata pelajaran ini beserta nilainya?', () => {const c = C(); c.mapel = c.mapel.filter(m => m.id != id); [1, 2].forEach(s => {const d = c.semData?.[s] || c.d?.[s] || c.s?.[s]; if (d && d.n) Object.values(d.n).forEach(n => delete n[id]);}); sv(); draw()});
 
     
 // ================= [BAGIAN NAV] SIDEBAR & RENDER UTAMA (draw0) =================

@@ -1573,13 +1573,15 @@ const NOURL=!SCRIPT_URL||SCRIPT_URL.includes('MASUKKAN');
 let A=null,SES=null;
 const $ = i => document.getElementById(i), isAdm = () => A && A.role == 'admin', CK = () => S.k + S.r,
   uKelas = (u = A) => !u ? '' : (u.kelas || (u.role == 'mapel' ? 'ALL' : '')),
+  uKelasList = (u = A) => {const r = uKelas(u); if (!r) return []; if (r == 'ALL') return ['ALL']; return r.split(',').map(x => x.trim()).filter(Boolean)},
+  myKelasList = (u = A) => (isAdm() || uKelasList(u).includes('ALL')) ? CLS : CLS.filter(k => uKelasList(u).includes(k)),
   uMapels = (u = A) => {if (!u || u.role == 'admin') return ['ALL']; const r = u.mapel || (u.role == 'mapel' ? '' : 'ALL'); return r ? r.split(',').map(x => x.trim()).filter(Boolean) : []},
-  isAllKelas = () => isAdm() || uKelas() == 'ALL',
+  isAllKelas = () => isAdm() || uKelasList().includes('ALL'),
   isAllMapel = () => isAdm() || uMapels().includes('ALL'),
   isMapel = () => A && !isAdm() && !isAllMapel(),
   matchMapel = (m, q) => {if (!m || !q) return false; const qs = Array.isArray(q) ? q : String(q).split(','); return qs.some(k => {k = k.trim().toLowerCase(); const n = m.nama.toLowerCase(); if (k == 'all') return true; if (k == 'agama') return !!m.ag; if (k == 'pjok') return /pjok|jasmani/i.test(n); if (k == 'inggris') return /inggris/i.test(n); if (k == 'bta') return /\bbta\b/i.test(n); if (k == 'daerah') return /daerah/i.test(n); return n.includes(k)})},
   myMapels = (c = C()) => isAllMapel() ? c.mapel : c.mapel.filter(m => matchMapel(m, uMapels())),
-  assignedGM = (m, k = CK()) => {if (!m) return null; const list = (S.sch && S.sch.gm) || UC().users.filter(u => u.role == 'mapel'); return list.find(u => (uKelas(u) == 'ALL' || uKelas(u) == k) && matchMapel(m, uMapels(u))) || null},
+  assignedGM = (m, k = CK()) => {if (!m) return null; const list = (S.sch && S.sch.gm) || UC().users.filter(u => u.role == 'mapel'); return list.find(u => (uKelasList(u).includes('ALL') || uKelasList(u).includes(k)) && matchMapel(m, uMapels(u))) || null},
   isLockedByGM = () => false,
 CLS=['1','2A','2B','3A','3B','4','5','6'],lbl=k=>'Kelas '+k,
 parseKey=k=>{const m=/^([1-6])([A-C]?)$/.exec(k);return m&&{k:+m[1],r:m[2]}},
@@ -1639,13 +1641,28 @@ if(meta)applyMeta(meta,isAdm()?null:[u.kelas]);
 if(!isAdm()){await pullSch();
   if(isMapel()){if(!['dash','tp','tpa','nilai','leger'].includes(S.v))S.v='dash'}
   else{if(['rekap','allsiswa','akun','kartu','arsip'].includes(S.v))S.v='dash'}
-  if(isAllKelas()){
-    const rAll=await api('pullAll',{});
-    if(rAll.ok){applyMeta(rAll.meta,null);CLS.forEach(k=>{const m=rAll.meta[k];if(rAll.data[k]&&m&&(!S.sy[k]||(synced(k)&&S.sy[k].rev<m.rev))){S.c[k]=JSON.parse(rAll.data[k]);S.sy[k]={fp:fp(k),at:m.at,rev:m.rev}}})}
-  }else{
-    const p=parseKey(uKelas(u));if(!p)return out('Kelas akun tidak valid. Hubungi Admin.');S.k=p.k;S.r=p.r;
-    const k=CK(),m=meta&&meta[k];
-    if(m&&(!S.sy[k]||(synced(k)&&S.sy[k].rev<m.rev))){const r=await api('pullKelas',{kelas:k});if(r.ok){S.c[k]=JSON.parse(r.data);S.sy[k]={fp:fp(k),at:r.meta.at,rev:r.meta.rev};applyMeta({[k]:r.meta},[k])}}
+  const mKls = myKelasList(u);
+  if (!mKls.length) return out('Kelas akun tidak valid. Hubungi Admin.');
+  if (mKls.length > 1) {
+    const rAll = await api('pullAll', {});
+    if (rAll.ok) {
+      applyMeta(rAll.meta, mKls);
+      mKls.forEach(k => {
+        const m = rAll.meta[k];
+        if (rAll.data[k] && m && (!S.sy[k] || (synced(k) && S.sy[k].rev < m.rev))) {
+          S.c[k] = JSON.parse(rAll.data[k]);
+          S.sy[k] = {fp: fp(k), at: m.at, rev: m.rev};
+        }
+      });
+    }
+    if (!mKls.includes(CK())) { const p = parseKey(mKls[0]); S.k = p.k; S.r = p.r; }
+  } else {
+    const p = parseKey(mKls[0]); if (!p) return out('Kelas akun tidak valid. Hubungi Admin.'); S.k = p.k; S.r = p.r;
+    const k = CK(), m = meta && meta[k];
+    if (m && (!S.sy[k] || (synced(k) && S.sy[k].rev < m.rev))) {
+      const r = await api('pullKelas', {kelas: k});
+      if (r.ok) { S.c[k] = JSON.parse(r.data); S.sy[k] = {fp: fp(k), at: r.meta.at, rev: r.meta.rev}; applyMeta({[k]: r.meta}, [k]); }
+    }
   }
 }
 document.body.classList.remove('out');pulihkanLokal();sv();draw();setFull(true);setWinMode("max");
@@ -1762,21 +1779,24 @@ async function syncAll(){
 }
 const MAPEL_OPT=[['pjok','PJOK'],['agama','Pendidikan Agama'],['inggris','Bahasa Inggris'],['bta','BTA'],['daerah','Bahasa Daerah']];
 const lblMapel=m=>{const arr=String(m||'').split(',').map(x=>x.trim()).filter(Boolean);if(!arr.length||arr.includes('ALL'))return'Semua Mapel';return arr.map(k=>(MAPEL_OPT.find(x=>x[0]==k)||['',k])[1]).join(', ')};
+const lblKelas=k=>{const arr=String(k||'').split(',').map(x=>x.trim()).filter(Boolean);if(!arr.length||arr.includes('ALL'))return'Semua Kelas';return arr.map(lbl).join(', ')};
 function getCheckedMapels(boxId){const box=$(boxId);if(!box)return'ALL';const all=box.querySelector('input[value="ALL"]');if(all&&all.checked)return'ALL';return[...box.querySelectorAll('input[type="checkbox"]:not([value="ALL"]):checked')].map(x=>x.value).join(',')}
 function toggleAllMp(cb){const box=cb.closest('.mp-grp');box.querySelectorAll('input[type="checkbox"]:not([value="ALL"])').forEach(x=>{if(cb.checked)x.checked=false;x.disabled=cb.checked})}
 function mpCheckHtml(id,val){const arr=String(val||'ALL').split(',').map(x=>x.trim()).filter(Boolean),isAll=!arr.length||arr.includes('ALL');return`<div id="${id}" class="mp-grp" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--bg);border:1px solid var(--l);border-radius:8px"><label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--b);cursor:pointer"><input type="checkbox" value="ALL" ${isAll?'checked':''} onchange="toggleAllMp(this)"> Semua Mapel (Wali Kelas)</label>${MAPEL_OPT.map(m=>`<label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer"><input type="checkbox" value="${m[0]}" ${!isAll&&arr.includes(m[0])?'checked':''} ${isAll?'disabled':''}> ${m[1]}</label>`).join('')}</div>`}
-async function addU(){const n=$('an').value.trim(),u=$('au').value.trim(),p=$('ap').value,k=$('ak').value,mp=getCheckedMapels('add_mp_box'),c=UC();
+function klsCheckHtml(id,val){const arr=String(val||'').split(',').map(x=>x.trim()).filter(Boolean),isAll=arr.includes('ALL');return`<div id="${id}" class="mp-grp" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--bg);border:1px solid var(--l);border-radius:8px"><label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--b);cursor:pointer"><input type="checkbox" value="ALL" ${isAll?'checked':''} onchange="toggleAllMp(this)"> Semua Kelas (1–6)</label>${CLS.map(k=>`<label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer"><input type="checkbox" value="${k}" ${!isAll&&arr.includes(k)?'checked':''} ${isAll?'disabled':''}> ${lbl(k)}</label>`).join('')}</div>`}
+async function addU(){const n=$('an').value.trim(),u=$('au').value.trim(),p=$('ap').value,k=getCheckedMapels('add_kls_box'),mp=getCheckedMapels('add_mp_box'),c=UC();
 if(!n||!/^[A-Za-z0-9._-]{3,30}$/.test(u))return msg('Isi nama dan username (3-30 karakter: huruf, angka, titik, strip).');
-if(p.length<6)return msg('Password minimal 6 karakter.');if(!k)return msg('Pilih kelas atau Semua Kelas.');if(!mp)return msg('Centang minimal satu mata pelajaran atau Semua Mapel.');
+if(p.length<6)return msg('Password minimal 6 karakter.');if(!k)return msg('Centang minimal satu kelas atau Semua Kelas.');if(!mp)return msg('Centang minimal satu mata pelajaran atau Semua Mapel.');
 if(c.users.some(x=>x.username.toLowerCase()==u.toLowerCase()))return msg('Username sudah dipakai.');
-c.users.push({nama:n,username:u,hash:await H(u,p),role:mp=='ALL'&&k!='ALL'?'guru':'mapel',kelas:k,mapel:mp});c.dirty=1;sUC(c);draw()}
+const isWali=mp=='ALL'&&k!='ALL'&&!k.includes(',');
+c.users.push({nama:n,username:u,hash:await H(u,p),role:isWali?'guru':'mapel',kelas:k,mapel:mp});c.dirty=1;sUC(c);draw()}
 function editU(u){
   const c=UC(),x=c.users.find(y=>y.username==u);if(!x)return;
   const o=document.createElement('div');o.className='ov noprint';
-  o.innerHTML=`<div class="bx" style="max-width:440px">
+  o.innerHTML=`<div class="bx" style="max-width:460px;max-height:88vh;overflow-y:auto">
     <h3 style="margin:0 0 12px;color:var(--b)">Edit Akun: ${esc(x.username)}</h3>
     <div style="margin-bottom:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Nama Lengkap</label><input id="ed_nama" style="width:100%" value="${esc(x.nama)}"></div>
-    ${x.role!='admin'?`<div style="margin-bottom:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Kelas yang Diampu</label><select id="ed_kls" style="width:100%"><option value="ALL" ${uKelas(x)=='ALL'?'selected':''}>Semua Kelas (Kelas 1–6)</option>${CLS.map(k=>`<option value="${k}" ${k==uKelas(x)?'selected':''}>${lbl(k)}</option>`).join('')}</select></div>
+    ${x.role!='admin'?`<div style="margin-bottom:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Kelas yang Diampu (Bisa centang lebih dari satu)</label>${klsCheckHtml('ed_kls_box',uKelas(x))}</div>
     <div style="margin-bottom:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Mata Pelajaran (Bisa pilih lebih dari satu)</label>${mpCheckHtml('ed_mp_box',uMapels(x).join(','))}</div>`:''}
     <div style="margin-bottom:14px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Password Baru (kosongkan jika tidak diubah)</label><input id="ed_pass" type="password" style="width:100%" placeholder="Minimal 6 karakter"></div>
     <div class="row" style="justify-content:flex-end;margin:0"><button class="btn g" onclick="this.closest('.ov').remove()">Batal</button><button class="btn" id="ed_save">Simpan Perubahan</button></div>
@@ -1786,15 +1806,17 @@ function editU(u){
     const n=o.querySelector('#ed_nama').value.trim(),p=o.querySelector('#ed_pass').value;
     if(!n)return msg('Nama wajib diisi.');if(p&&p.length<6)return msg('Password minimal 6 karakter.');
     if(x.role!='admin'){
-      const k=o.querySelector('#ed_kls').value,mp=getCheckedMapels('ed_mp_box');
+      const k=getCheckedMapels('ed_kls_box'),mp=getCheckedMapels('ed_mp_box');
+      if(!k)return msg('Centang minimal satu kelas atau Semua Kelas.');
       if(!mp)return msg('Centang minimal satu mata pelajaran atau Semua Mapel.');
-      x.kelas=k;x.mapel=mp;x.role=(mp=='ALL'&&k!='ALL')?'guru':'mapel';
+      const isWali=mp=='ALL'&&k!='ALL'&&!k.includes(',');
+      x.kelas=k;x.mapel=mp;x.role=isWali?'guru':'mapel';
     }
     x.nama=n;if(p)x.hash=await H(u,p);c.dirty=1;sUC(c);o.remove();draw();toast('Perubahan akun disimpan. Jangan lupa klik Kirim Akun ke Pusat.');
   };
 }
 const delU=u=>ask('Hapus akun '+u+'?',()=>{const c=UC();c.users=c.users.filter(x=>x.username!=u);c.dirty=1;sUC(c);draw()});
-V.akun=()=>{if(!isAdm())return'';const c=UC();return`<div class="card"><h2>Manajemen Akun Guru</h2><div class="f"><div><label>Nama Guru</label><input id="an"></div><div><label>Username</label><input id="au" autocapitalize="off"></div><div><label>Password (min. 6 karakter)</label><input id="ap" type="password"></div><div><label>Pilihan Kelas</label><select id="ak"><option value="ALL">Semua Kelas (Kelas 1–6)</option>${CLS.map(k=>`<option value="${k}">${lbl(k)}</option>`).join('')}</select></div></div><div style="margin-top:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Pilihan Mata Pelajaran (Centang "Semua Mapel" untuk Wali Kelas, atau centang beberapa mapel tertentu)</label>${mpCheckHtml('add_mp_box','ALL')}</div><div class="row" style="margin-top:12px"><button class="btn" onclick="addU()">Tambah Akun</button><button class="btn g" onclick="syncUsers()">Kirim Akun ke Pusat</button><span class="bd ${c.dirty?'w':''}">${c.dirty?'Belum dikirim ke pusat':'Terkirim'+(c.sentAt?': '+fmtDT(c.sentAt):'')}</span></div><div class="tw"><table><tr><th>Nama</th><th>Username</th><th>Kelas</th><th>Mata Pelajaran</th><th></th></tr>${c.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td>${u.role=='admin'||uKelas(u)=='ALL'?'Semua Kelas':lbl(uKelas(u))}</td><td>${u.role=='admin'?'Semua Mapel':esc(lblMapel(uMapels(u).join(',')))}</td><td><button class="btn g" onclick="editU('${u.username}')">Edit</button> ${u.role=='admin'?'':`<button class="btn r" onclick="delU('${u.username}')">Hapus</button>`}</td></tr>`).join('')}</table></div></div>`};
+V.akun=()=>{if(!isAdm())return'';const c=UC();return`<div class="card"><h2>Manajemen Akun Guru</h2><div class="f"><div><label>Nama Guru</label><input id="an"></div><div><label>Username</label><input id="au" autocapitalize="off"></div><div><label>Password (min. 6 karakter)</label><input id="ap" type="password"></div></div><div style="margin-top:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Pilihan Kelas (Centang "Semua Kelas", 1 kelas untuk Wali Kelas, atau beberapa kelas untuk Guru Mapel)</label>${klsCheckHtml('add_kls_box','')}</div><div style="margin-top:10px"><label style="display:block;font-size:12px;color:var(--m);margin-bottom:4px">Pilihan Mata Pelajaran (Centang "Semua Mapel" untuk Wali Kelas, atau centang beberapa mapel tertentu)</label>${mpCheckHtml('add_mp_box','ALL')}</div><div class="row" style="margin-top:12px"><button class="btn" onclick="addU()">Tambah Akun</button><button class="btn g" onclick="syncUsers()">Kirim Akun ke Pusat</button><span class="bd ${c.dirty?'w':''}">${c.dirty?'Belum dikirim ke pusat':'Terkirim'+(c.sentAt?': '+fmtDT(c.sentAt):'')}</span></div><div class="tw"><table><tr><th>Nama</th><th>Username</th><th>Kelas</th><th>Mata Pelajaran</th><th></th></tr>${c.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td>${u.role=='admin'?'Semua Kelas':esc(lblKelas(uKelas(u)))}</td><td>${u.role=='admin'?'Semua Mapel':esc(lblMapel(uMapels(u).join(',')))}</td><td><button class="btn g" onclick="editU('${u.username}')">Edit</button> ${u.role=='admin'?'':`<button class="btn r" onclick="delU('${u.username}')">Hapus</button>`}</td></tr>`).join('')}</table></div></div>`};
 V.rekap=()=>{if(!isAdm())return'';const us=UC().users,ks=CLS.filter(k=>(S.c[k]&&S.c[k].siswa.length)||S.cloud.meta[k]||us.some(u=>u.kelas==k));
 return`<div class="card"><h2>Rekap &amp; Status Sinkronisasi Semua Kelas</h2><div class="row"><button class="btn" onclick="syncAll()">Sinkronkan Semua Kelas (Gabung Aman)</button><button class="btn" style="background:#0f766e" onclick="exportWebsiteXlsx(1)">🌐 Export Website (Semua Kelas)</button></div><p class="note">Status hijau berarti data di laptop Admin &amp; server pusat sudah sama. Jika guru baru saja input nilai, klik <b>Tarik Nilai Guru</b> untuk melihat hasilnya.</p><div class="tw"><table><tr><th>Kelas</th><th>Guru</th><th>Siswa</th><th>Nilai</th><th>Status Sinkron</th><th>Kunci</th><th>Aksi</th></tr>${ks.map(k=>{const m=S.cloud.meta[k],p=parseKey(k),sy=S.sy[k],g=us.filter(u=>u.kelas==k).map(u=>esc(u.nama)).join(', ')||'-',st=S.c[k]&&S.c[k].siswa.length?wc(k,stat):null;
 const stBadge=!m?'<span class="bd w">Belum di pusat</span>':(sy&&synced(k)&&sy.rev>=m.rev)?'<span class="bd">✓ Sudah Sinkron</span>':(sy&&sy.rev<m.rev)?'<span class="bd" style="background:#0284c7">Update Guru ('+esc(m.by)+')</span>':'<span class="bd w">Edit Admin Belum Dikirim</span>';
@@ -1949,8 +1971,8 @@ S.ku = Object.assign({judul: 'KARTU PESERTA UJIAN', ruang: 'I (SATU)', prefix: '
     
 // ================= [BAGIAN E] MENU, HEADER JAM WIB, & VERSI terbaru =================
 const menus=()=>{if(isAdm())return[['dash','Dashboard'],['rekap','Rekap Semua Kelas'],['allsiswa','Data Semua Siswa'],['akun','Manajemen Akun Guru'],...MEN.slice(1),['kartu','Kartu Ujian'],['arsip','Arsip & Tahun Ajaran']];if(isMapel()){const m=uMapels(),res=[['dash','Dashboard']];if(m.some(x=>x!='agama'))res.push(['tp','TP Mapel']);if(m.includes('agama'))res.push(['tpa','TP Agama']);res.push(['nilai','Input Nilai'],['leger','Leger']);return res}return MEN};
-function bar(){if(inArsip()){const k=CK();$('sb').innerHTML=`<span class="bd x">📂 MODE ARSIP (LIHAT &amp; CETAK SAJA)</span> <select onchange="const p=parseKey(this.value);S.k=p.k;S.r=p.r;draw()">${CLS.map(x=>`<option value="${x}" ${x==k?'selected':''}>${lbl(x)}</option>`).join('')}</select> <button class="btn r" onclick="tutupArsip()">✕ Keluar dari Mode Arsip</button>`;return}const k=CK(),a=isAllKelas(),ok=synced(k),lk=S.lk[k]&&S.lk[k].on,sy=S.sy[k];
-$('sb').innerHTML=`${a?`<select onchange="const p=parseKey(this.value);S.k=p.k;S.r=p.r;sv();draw()">${CLS.map(x=>`<option value="${x}" ${x==k?'selected':''}>${lbl(x)}${S.c[x]&&S.c[x].siswa.length?' ('+S.c[x].siswa.length+')':''}</option>`).join('')}</select>`:`<b>${lbl(k)}</b>`}<span class="bd ${ok?'':'w'}">${ok?'✓ Sudah Sinkron ('+fmtDT(sy.at)+')':'Belum Sinkron'+(sy&&sy.at?' (ada perubahan sejak '+fmtDT(sy.at)+')':'')}</span>${lk?'<span class="bd x">🔒 Final / Terkunci</span>':''}<button class="btn" onclick="doSync()" ${lk&&!isAdm()?'disabled':''}>Sinkronkan Kelas Ini</button>${isAdm()?'<button class="btn g" onclick="syncAll()">Sinkronkan Semua Kelas</button>':''}`}
+function bar(){if(inArsip()){const k=CK();$('sb').innerHTML=`<span class="bd x">📂 MODE ARSIP (LIHAT &amp; CETAK SAJA)</span> <select onchange="const p=parseKey(this.value);S.k=p.k;S.r=p.r;draw()">${CLS.map(x=>`<option value="${x}" ${x==k?'selected':''}>${lbl(x)}</option>`).join('')}</select> <button class="btn r" onclick="tutupArsip()">✕ Keluar dari Mode Arsip</button>`;return}const k=CK(),mKls=myKelasList(),a=mKls.length>1,ok=synced(k),lk=S.lk[k]&&S.lk[k].on,sy=S.sy[k];
+$('sb').innerHTML=`${a?`<select onchange="const p=parseKey(this.value);S.k=p.k;S.r=p.r;sv();draw()">${mKls.map(x=>`<option value="${x}" ${x==k?'selected':''}>${lbl(x)}${S.c[x]&&S.c[x].siswa.length?' ('+S.c[x].siswa.length+')':''}</option>`).join('')}</select>`:`<b>${lbl(k)}</b>`}<span class="bd ${ok?'':'w'}">${ok?'✓ Sudah Sinkron ('+fmtDT(sy.at)+')':'Belum Sinkron'+(sy&&sy.at?' (ada perubahan sejak '+fmtDT(sy.at)+')':'')}</span>${lk?'<span class="bd x">🔒 Final / Terkunci</span>':''}<button class="btn" onclick="doSync()" ${lk&&!isAdm()?'disabled':''}>Sinkronkan Kelas Ini</button>${isAdm()?'<button class="btn g" onclick="syncAll()">Sinkronkan Semua Kelas</button>':''}`}
 function applyLock(){if(!(S.lk[CK()]&&S.lk[CK()].on)||['rekap','allsiswa','akun'].includes(S.v))return;
 const OK=/^\s*(S\.(mp|rs|sd|ag|k|r|v)\s*=|S\.sch\.|setLogo|go\(|window\.print|previewRapor|printSampul|printLeger|all\(\)|exp\(|dlLeger|backup\(|tpl\(|C\(\)\.sem\s*=)/;
 document.querySelectorAll('#mn input,#mn select,#mn textarea,#mn button').forEach(e=>{if(e.hasAttribute('data-keep'))return;const h=e.getAttribute('onclick')||e.getAttribute('oninput')||e.getAttribute('onchange')||'';if(h&&!OK.test(h))e.disabled=true})}
@@ -1973,9 +1995,9 @@ function updClk(){
 setInterval(updClk,1000);
 function postDraw(){
   const clkPill=`<span id="live_clk" style="display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--b) 10%,var(--bg));color:var(--b);border:1px solid color-mix(in srgb,var(--b) 25%,var(--l))"></span>`;
-  $('uc').innerHTML=`${clkPill} ${themeBtn()} ${netBadge()} <b>${esc(A.nama)}</b> <small>${isAdm()?'Admin':(isAllKelas()?'Semua Kelas':lbl(uKelas()))+(isAllMapel()?'':' • '+lblMapel(uMapels().join(',')))}</small> <button class="btn" onclick="logout()">Logout</button>`;
+  $('uc').innerHTML=`${clkPill} ${themeBtn()} ${netBadge()} <b>${esc(A.nama)}</b> <small>${isAdm()?'Admin':(isAllKelas()?'Semua Kelas':myKelasList().map(lbl).join(', '))+(isAllMapel()?'':' • '+lblMapel(uMapels().join(',')))}</small> <button class="btn" onclick="logout()">Logout</button>`;
   updClk();bar();
-  if(!isAllKelas())document.querySelectorAll('#mn select[onchange^="S.k="],#mn select[onchange^="S.r="]').forEach(e=>e.parentElement.style.display='none');applyLock()
+  if(myKelasList().length<=1)document.querySelectorAll('#mn select[onchange^="S.k="],#mn select[onchange^="S.r="]').forEach(e=>e.parentElement.style.display='none');applyLock()
 }
 function draw(){if(!A)return;draw0();postDraw()}
 function boot(){
@@ -2059,14 +2081,18 @@ function showAbout() {
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.0.4';
+const APP_VER = '2.0.5';
 
 const CHANGELOG = {
   [APP_VER]: [
-    'Navigasi tombol panah 4 arah (atas, bawah, kiri, kanan) & Enter pada tabel Input Nilai',
-    'Penambahan fitur Export Data Siswa & Nilai untuk Website Sekolah (.xlsx) per kelas dan semua kelas',
+    'Pilihan multi-kelas dengan kotak centang pada Manajemen Akun Guru (Guru Mapel dapat diatur mengampu kelas tertentu saja, misalnya Kelas 3A & 3B)',
+    'Format kolom kelas ekspor website lengkap dengan rombel (1, 2A, 2B, 3A, 3B, 4, 5, 6)'
   ],
-   '2.0.3': [
+  '2.0.4': [
+    'Navigasi tombol panah 4 arah (atas, bawah, kiri, kanan) & Enter pada tabel Input Nilai',
+    'Penambahan fitur Export Data Siswa & Nilai untuk Website Sekolah (.xlsx) per kelas dan semua kelas'
+  ],
+  '2.0.3': [
     'Penambahan tombol Cetak Daftar Nilai (PDF/Print) & Unduh Excel khusus Guru Mapel pada menu Input Nilai'
   ],
   '2.0.2': [

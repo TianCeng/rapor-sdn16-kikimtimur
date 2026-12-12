@@ -1199,7 +1199,7 @@ V.tp = () => {
       const a = akhir(sid, m), A = document.getElementById('a' + sid), T = document.getElementById('t' + sid); if (!A) return;
       A.textContent = a === null ? '-' : fmt(a); A.style.fontWeight = a === null ? '' : '700'; A.style.color = a === null ? '' : (a >= m.kkm ? 'var(--ok)' : 'var(--no)');
       T.innerHTML = a === null ? '' : '\x3cspan class="bd ' + (a >= m.kkm ? '' : 'x') + '">' + (a >= m.kkm ? 'Tuntas' : 'Belum tuntas') + '\x3c/span>';
-      const tr = A.closest('tr'); if (tr) tr.querySelectorAll('input.nv').forEach(inp => { inp.style.background = (a !== null && inp.value.trim() === '') ? '#fef9c3' : ''; inp.style.color = (a !== null && inp.value.trim() === '') ? '#1e293b' : ''; });
+      const tr = A.closest('tr'); if (tr) tr.querySelectorAll('input.nv').forEach(inp => { const kos = inp.value.trim() === ''; inp.style.background = kos ? '#fef9c3' : ''; inp.style.color = kos ? '#1e293b' : ''; });
     }
     function dlNilaiTpl() {
       const c = C(), m = c.mapel.find(x => x.id == S.mp) || c.mapel[0]; if (!m) return; const mx = Math.max(0, ...c.siswa.map(s => tpOf(m, s).length));

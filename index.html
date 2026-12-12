@@ -1121,6 +1121,25 @@
     let DL; try {claude.use('downloads').then(d => DL = d).catch(x => { })} catch (x) { }
     function dl(name, data) {if (DL) return DL.save({filename: name, data}).catch(x => {if (x && x.code != 'declined') msg('Unduhan tidak tersedia di sini.')}); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click()}
     function ask(t, fn) {const o = document.createElement('div'); o.className = 'ov noprint'; o.innerHTML = '\x3cdiv class="bx">\x3cp>' + esc(t) + '\x3c/p>\x3cdiv class="row">\x3cbutton class="btn r" id="oy">Ya\x3c/button>\x3cbutton class="btn g" id="on">Batal\x3c/button>\x3c/div>\x3c/div>'; document.body.appendChild(o); o.querySelector('#oy').onclick = () => {o.remove(); fn()}; o.querySelector('#on').onclick = () => o.remove()}
+    function inpDlg(judul, defVal, cb) {
+      const o = document.createElement('div');
+      o.className = 'ov noprint';
+      o.innerHTML = `<div class="bx" style="max-width:420px">
+        <h3 style="margin:0 0 10px;color:var(--b)">${esc(judul)}</h3>
+        <input id="dlg_inp" style="width:100%;margin-bottom:14px" value="${esc(defVal || '')}">
+        <div class="row" style="justify-content:flex-end;margin:0">
+          <button class="btn g" id="dlg_cancel">Batal</button>
+          <button class="btn" id="dlg_ok">Simpan</button>
+        </div>
+      </div>`;
+      document.body.appendChild(o);
+      const inp = o.querySelector('#dlg_inp');
+      inp.focus(); inp.select();
+      const submit = () => { const v = inp.value.trim(); o.remove(); if (v) cb(v); };
+      o.querySelector('#dlg_ok').onclick = submit;
+      o.querySelector('#dlg_cancel').onclick = () => o.remove();
+      inp.onkeydown = e => { if (e.key === 'Enter') submit(); else if (e.key === 'Escape') o.remove(); };
+    }
     function msg(t) {const o = document.createElement('div'); o.className = 'ov noprint'; o.innerHTML = '\x3cdiv class="bx">\x3cp style="white-space:pre-line">' + esc(t) + '\x3c/p>\x3cdiv class="row">\x3cbutton class="btn">OK\x3c/button>\x3c/div>\x3c/div>'; document.body.appendChild(o); o.querySelector('button').onclick = () => o.remove()}
     function pd(v) {if (v === undefined || v === '') return ''; if (typeof v == 'number') return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10); v = String(v).trim(); let m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''}
     const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -2010,18 +2029,45 @@ S.ku = Object.assign({judul: 'KARTU PESERTA UJIAN', ruang: 'I (SATU)', prefix: '
       Object.assign(S, ARCH_LIVE); ARCH_LIVE = null; S.v = 'arsip'; draw();
       toast('Kembali ke Tahun Ajaran Aktif.');
     }
+    function inpDlg(judul, defVal, cb) {
+      const o = document.createElement('div');
+      o.className = 'ov noprint';
+      o.innerHTML = `<div class="bx" style="max-width:420px">
+        <h3 style="margin:0 0 10px;color:var(--b)">${esc(judul)}</h3>
+        <input id="dlg_inp" style="width:100%;margin-bottom:14px" value="${esc(defVal || '')}">
+        <div class="row" style="justify-content:flex-end;margin:0">
+          <button class="btn g" id="dlg_cancel">Batal</button>
+          <button class="btn" id="dlg_ok">Simpan</button>
+        </div>
+      </div>`;
+      document.body.appendChild(o);
+      const inp = o.querySelector('#dlg_inp');
+      inp.focus(); inp.select();
+      const submit = () => { const v = inp.value.trim(); o.remove(); if (v) cb(v); };
+      o.querySelector('#dlg_ok').onclick = submit;
+      o.querySelector('#dlg_cancel').onclick = () => o.remove();
+      inp.onkeydown = e => { if (e.key === 'Enter') submit(); else if (e.key === 'Escape') o.remove(); };
+    }
+
     function simpanArsipNow() {
       if (!isAdm() || inArsip()) return;
       const taAktif = (S.c['1'] && S.c['1'].ta) || C().ta || '2026/2027';
-      const ta = prompt('Masukkan label Tahun Ajaran yang akan diarsipkan:', taAktif);
-      if (!ta) return;
-      S.arsip = S.arsip || [];
-      const snap = JSON.parse(JSON.stringify({c: S.c, sch: S.sch, ku: S.ku}));
-      const idx = S.arsip.findIndex(x => x.ta === ta.trim());
-      const rec = {ta: ta.trim(), at: new Date().toISOString(), by: A.nama, data: snap};
-      if (idx >= 0) {if (!confirm('Arsip TA ' + ta.trim() + ' sudah ada. Timpa dengan data terbaru?')) return; S.arsip[idx] = rec}
-      else S.arsip.unshift(rec);
-      sv(); draw(); msg('Data TA ' + ta.trim() + ' berhasil disimpan ke Arsip! Klik "Sinkronkan Semua Kelas" agar tersimpan di pusat.');
+      inpDlg('Masukkan label Tahun Ajaran yang akan diarsipkan:', taAktif, lblArsip => {
+        const ta = lblArsip.trim();
+        if (!ta) return;
+        S.arsip = S.arsip || [];
+        const snap = JSON.parse(JSON.stringify({ c: S.c, sch: S.sch, ku: S.ku }));
+        const idx = S.arsip.findIndex(x => x.ta === ta);
+        const rec = { ta: ta, at: new Date().toISOString(), by: A.nama, data: snap };
+        const simpan = () => {
+          if (idx >= 0) S.arsip[idx] = rec;
+          else S.arsip.unshift(rec);
+          sv(); draw();
+          msg('Data TA ' + ta + ' berhasil disimpan ke Arsip! Klik "Sinkronkan Semua Kelas" agar arsip tersimpan ke server pusat.');
+        };
+        if (idx >= 0) ask('Arsip TA ' + ta + ' sudah ada. Timpa dengan data terbaru saat ini?', simpan);
+        else simpan();
+      });
     }
     function hapusArsip(idx) {
       if (!isAdm() || inArsip()) return;

@@ -2036,6 +2036,57 @@ async function syncAll() {
   LAST_SYNC_SNAP = logs.length ? snapBefore : null;
   showSyncLog('Hasil Sinkronisasi Semua Kelas', logs, R);
 }
+
+async function syncUsers(silent) {
+  if (!isAdm()) return { ok: 1 };
+  const c = UC();
+  const r = await api('saveUsers', { users: JSON.stringify(c.users) });
+  if (r.ok) {
+    c.dirty = 0;
+    c.sentAt = new Date().toISOString();
+    sUC(c);
+    refreshGM();
+    await pushSch();
+    if (!silent) { draw(); toast('Daftar akun guru berhasil dikirim ke server pusat.'); }
+  } else if (!silent) {
+    msg(r.error || 'Gagal mengirim akun guru.');
+  }
+  return r;
+}
+
+async function lockCls(k, on) {
+  if (!isAdm()) return;
+  const w = wait((on ? 'Mengunci ' : 'Membuka kunci ') + lbl(k) + '...');
+  const r = await api('lockKelas', { kelas: k, locked: on ? 1 : 0 });
+  w();
+  if (r.ok) {
+    applyMeta({ [k]: r.meta }, [k]);
+    draw();
+    toast(lbl(k) + (on ? ' berhasil dikunci (Final).' : ' berhasil dibuka kuncinya.'));
+  } else {
+    msg(r.error || 'Gagal mengubah status kunci kelas.');
+  }
+}
+
+function finalisasi() {
+  const k = CK();
+  ask('Finalisasi & Kunci Nilai ' + lbl(k) + '?\n\nSetelah dikunci, nilai di kelas ini tidak dapat diubah lagi kecuali kunci dibuka oleh Administrator.', async () => {
+    if (await doSync(k)) {
+      const w = wait('Mengunci nilai ' + lbl(k) + '...');
+      const r = await api('lockKelas', { kelas: k, locked: 1 });
+      w();
+      if (r.ok) {
+        applyMeta({ [k]: r.meta }, [k]);
+        draw();
+        msg('Nilai ' + lbl(k) + ' telah difinalisasi dan dikunci.');
+      } else {
+        msg(r.error || 'Gagal mengunci kelas.');
+      }
+    }
+  });
+}
+
+
 const MAPEL_OPT=[['pjok','PJOK'],['agama','Pendidikan Agama'],['inggris','Bahasa Inggris'],['bta','BTA'],['daerah','Bahasa Daerah']];
 const lblMapel=m=>{const arr=String(m||'').split(',').map(x=>x.trim()).filter(Boolean);if(!arr.length||arr.includes('ALL'))return'Semua Mapel';return arr.map(k=>(MAPEL_OPT.find(x=>x[0]==k)||['',k])[1]).join(', ')};
 const lblKelas=k=>{const arr=String(k||'').split(',').map(x=>x.trim()).filter(Boolean);if(!arr.length||arr.includes('ALL'))return'Semua Kelas';return arr.map(lbl).join(', ')};

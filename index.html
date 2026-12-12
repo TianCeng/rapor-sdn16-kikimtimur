@@ -920,7 +920,22 @@
   }));
 } fixS();
     const _fs = (() => {try {return require('fs')} catch (e) {return null} })(), _pt = (() => {try {return require('path')} catch (e) {return null} })(), _bkFile = (() => {try {const p = process.env.APPDATA || process.env.HOME || '.'; return _pt ? _pt.join(p, 'rapor_unsynced_sd16.json') : ''} catch (e) {return ''} })();
-    const sv = () => {if (inArsip()) return; localStorage.setItem('raporSD', JSON.stringify(S)); try {const u = JSON.parse(localStorage.getItem('rapor_unsynced') || '{}'); CLS.forEach(k => {if (S.c[k] && !synced(k)) u[k] = {c: JSON.parse(JSON.stringify(S.c[k])), sy: JSON.parse(JSON.stringify(S.sy[k] || {}))}; else delete u[k]}); const raw = JSON.stringify(u); localStorage.setItem('rapor_unsynced', raw); if (_fs && _bkFile) _fs.writeFileSync(_bkFile, raw, 'utf8')} catch (e) { } };
+    let LAST_SYNC_SNAP = null, CLEAN_SNAP = {};
+    const snapClean = k => { if (S.c[k] && synced(k)) CLEAN_SNAP[k] = JSON.parse(JSON.stringify(S.c[k])); };
+    const sv = () => {
+      if (inArsip()) return;
+      localStorage.setItem('raporSD', JSON.stringify(S));
+      try {
+        const u = JSON.parse(localStorage.getItem('rapor_unsynced') || '{}');
+        CLS.forEach(k => {
+          if (S.c[k] && !synced(k)) u[k] = { c: JSON.parse(JSON.stringify(S.c[k])), sy: JSON.parse(JSON.stringify(S.sy[k] || {})) };
+          else { delete u[k]; snapClean(k); }
+        });
+        const raw = JSON.stringify(u);
+        localStorage.setItem('rapor_unsynced', raw);
+        if (_fs && _bkFile) _fs.writeFileSync(_bkFile, raw, 'utf8');
+      } catch (e) { }
+    };
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
     const uid = () => Math.random().toString(36).slice(2, 9);
     function newC() {
@@ -1105,13 +1120,14 @@
         '\x3cp class="note">Setiap kelas dan rombel punya data siswa, mapel, TP, dan nilai sendiri. Semester 2 menampilkan keterangan naik/tidak naik pada rapor.\x3c/p>\x3c/div>'
     };
     V.siswa = () => {
-      const c = C(), k1 = S.k == 1, adm = isAdm(); return '\x3cdiv class="card">\x3ch2>Data Siswa ' + lbl(CK()) + '\x3c/h2>\x3cdiv class="row">\x3cbutton class="btn" onclick="addS()">+ Tambah Siswa\x3c/button>\x3cbutton class="btn g" onclick="sortS()">🔤 Urutkan Abjad (A–Z)\x3c/button>\x3cbutton class="btn r" onclick="delAllS()">Hapus Semua Siswa\x3c/button>\x3cbutton class="btn g" onclick="tpl()">Unduh Format Excel\x3c/button>\x3clabel class="btn g">Impor Excel\x3cinput type="file" accept=".xlsx,.xls,.csv" hidden onchange="imp(this)">\x3c/label>\x3c/div>' +
-        '\x3cp class="note">' + (k1 ? 'Khusus Kelas I: lengkapi kolom Pendidikan Sebelumnya, Alamat, Nama Ayah/Ibu, dan Pekerjaan untuk mencetak Sampul & Biodata Rapor.' : 'Kolom Excel: Nama, NISN, NIS, JK (L/P), Agama, Tempat Lahir, Tanggal Lahir, Nama Orang Tua.') + '\x3c/p>\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>No\x3c/th>' + (adm ? '\x3cth>Urut\x3c/th>' : '') + '\x3cth>Nama\x3c/th>\x3cth>NISN\x3c/th>\x3cth>NIS\x3c/th>\x3cth>JK\x3c/th>\x3cth>Agama\x3c/th>\x3cth>Tempat Lahir\x3c/th>\x3cth>Tgl Lahir\x3c/th>\x3cth>' + (k1 ? 'Nama Ayah' : 'Nama Orang Tua / Wali') + '\x3c/th>' + (k1 ? '\x3cth>Nama Ibu\x3c/th>\x3cth>Pend. Sebelumnya\x3c/th>\x3cth>Alamat Siswa\x3c/th>\x3cth>Pekerjaan Ayah\x3c/th>\x3cth>Pekerjaan Ibu\x3c/th>\x3cth>Nama Wali\x3c/th>\x3cth>Pekerjaan Wali\x3c/th>\x3cth>Alamat Wali\x3c/th>' : '') + '\x3cth>\x3c/th>\x3c/tr>' + c.siswa.map((s, i) => '\x3ctr>\x3ctd>' + (i + 1) + '\x3c/td>' + (adm ? '\x3ctd style="white-space:nowrap">\x3cbutton class="btn g" style="padding:2px 6px;font-size:11px;min-height:24px" title="Geser Naik" ' + (i === 0 ? 'disabled' : 'onclick="moveS(' + i + ',-1)"') + '>▲\x3c/button> \x3cbutton class="btn g" style="padding:2px 6px;font-size:11px;min-height:24px" title="Geser Turun" ' + (i === c.siswa.length - 1 ? 'disabled' : 'onclick="moveS(' + i + ',1)"') + '>▼\x3c/button>\x3c/td>' : '') + '\x3ctd>\x3cinput class="w" style="text-transform:uppercase" value="' + esc(s.nama) + '" onchange="sf(\'' + s.id + '\',\'nama\',this.value);this.value=this.value.toUpperCase()">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.nisn) + '" onchange="sf(\'' + s.id + '\',\'nisn\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.nis) + '" onchange="sf(\'' + s.id + '\',\'nis\',this.value)">\x3c/td>\x3ctd>\x3cselect onchange="sf(\'' + s.id + '\',\'jk\',this.value)">' + ['L', 'P'].map(j => '\x3coption' + (s.jk == j ? ' selected' : '') + '>' + j + '\x3c/option>').join('') + '\x3c/select>\x3c/td>\x3ctd>\x3cselect onchange="sf(\'' + s.id + '\',\'agama\',this.value)">' + ['', ...AG].map(j => '\x3coption' + (s.agama == j ? ' selected' : '') + '>' + j + '\x3c/option>').join('') + '\x3c/select>\x3c/td>\x3ctd>\x3cinput style="text-transform:capitalize" value="' + esc(s.tl) + '" onchange="sf(\'' + s.id + '\',\'tl\',this.value);this.value=toTitleCase(this.value)">\x3c/td>\x3ctd>\x3cinput type="date" value="' + esc(s.tgl) + '" onchange="sf(\'' + s.id + '\',\'tgl\',this.value)">\x3c/td>\x3ctd>\x3cinput class="w" style="text-transform:uppercase" value="' + esc(s.ortu || '') + '" placeholder="' + (k1 ? 'Nama Ayah' : 'Nama Ortu/Wali') + '" onchange="sf(\'' + s.id + '\',\'ortu\',this.value);this.value=this.value.toUpperCase()">\x3c/td>' + (k1 ? '\x3ctd>\x3cinput class="w" style="text-transform:uppercase" value="' + esc(s.ibu || '') + '" placeholder="Nama Ibu" onchange="sf(\'' + s.id + '\',\'ibu\',this.value);this.value=this.value.toUpperCase()">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.asal || '') + '" placeholder="TK / PAUD" onchange="sf(\'' + s.id + '\',\'asal\',this.value)">\x3c/td>\x3ctd>\x3cinput class="w" value="' + esc(s.almt || '') + '" placeholder="Desa Margamulya" onchange="sf(\'' + s.id + '\',\'almt\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.pkAyah || '') + '" placeholder="Petani/Wiraswasta" onchange="sf(\'' + s.id + '\',\'pkAyah\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.pkIbu || '') + '" placeholder="IRT/Wiraswasta" onchange="sf(\'' + s.id + '\',\'pkIbu\',this.value)">\x3c/td>\x3ctd>\x3cinput style="text-transform:uppercase" value="' + esc(s.waliNm || '') + '" placeholder="Opsional" onchange="sf(\'' + s.id + '\',\'waliNm\',this.value);this.value=this.value.toUpperCase()">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.waliPk || '') + '" placeholder="Opsional" onchange="sf(\'' + s.id + '\',\'waliPk\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.waliAl || '') + '" placeholder="Opsional" onchange="sf(\'' + s.id + '\',\'waliAl\',this.value)">\x3c/td>' : '') + '\x3ctd>\x3cbutton class="btn r" onclick="delS(\'' + s.id + '\')">Hapus\x3c/button>\x3c/td>\x3c/tr>').join('') + '\x3c/table>\x3c/div>\x3c/div>'
+      const c = C(), k1 = S.k == 1, adm = isAdm(); return '\x3cdiv class="card">\x3ch2>Data Siswa ' + lbl(CK()) + '\x3c/h2>\x3cdiv class="row">' + (adm ? '\x3cbutton class="btn" onclick="addS()">+ Tambah Siswa\x3c/button>' : '') + '\x3cbutton class="btn g" onclick="sortS()">🔤 Urutkan Abjad (A–Z)\x3c/button>' + (adm ? '\x3cbutton class="btn r" onclick="delAllS()">Hapus Semua Siswa\x3c/button>\x3cbutton class="btn g" onclick="tpl()">Unduh Format Excel\x3c/button>\x3clabel class="btn g">Impor Excel\x3cinput type="file" accept=".xlsx,.xls,.csv" hidden onchange="imp(this)">\x3c/label>' : '') + '\x3c/div>' +
+        '\x3cp class="note">' + (adm ? (k1 ? 'Khusus Kelas I: lengkapi kolom Pendidikan Sebelumnya, Alamat, Nama Ayah/Ibu, dan Pekerjaan untuk mencetak Sampul & Biodata Rapor.' : 'Kolom Excel: Nama, NISN, NIS, JK (L/P), Agama, Tempat Lahir, Tanggal Lahir, Nama Orang Tua.') : 'Wali Kelas dapat memperbarui ejaan biodata siswa & mengurutkan abjad (A–Z). Untuk menambah siswa pindahan atau menghapus siswa, hubungi Administrator.') + '\x3c/p>\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>No\x3c/th>' + (adm ? '\x3cth>Urut\x3c/th>' : '') + '\x3cth>Nama\x3c/th>\x3cth>NISN\x3c/th>\x3cth>NIS\x3c/th>\x3cth>JK\x3c/th>\x3cth>Agama\x3c/th>\x3cth>Tempat Lahir\x3c/th>\x3cth>Tgl Lahir\x3c/th>\x3cth>' + (k1 ? 'Nama Ayah' : 'Nama Orang Tua / Wali') + '\x3c/th>' + (k1 ? '\x3cth>Nama Ibu\x3c/th>\x3cth>Pend. Sebelumnya\x3c/th>\x3cth>Alamat Siswa\x3c/th>\x3cth>Pekerjaan Ayah\x3c/th>\x3cth>Pekerjaan Ibu\x3c/th>\x3cth>Nama Wali\x3c/th>\x3cth>Pekerjaan Wali\x3c/th>\x3cth>Alamat Wali\x3c/th>' : '') + (adm ? '\x3cth>\x3c/th>' : '') + '\x3c/tr>' + c.siswa.map((s, i) => '\x3ctr>\x3ctd>' + (i + 1) + '\x3c/td>' + (adm ? '\x3ctd style="white-space:nowrap">\x3cbutton class="btn g" style="padding:2px 6px;font-size:11px;min-height:24px" title="Geser Naik" ' + (i === 0 ? 'disabled' : 'onclick="moveS(' + i + ',-1)"') + '>▲\x3c/button> \x3cbutton class="btn g" style="padding:2px 6px;font-size:11px;min-height:24px" title="Geser Turun" ' + (i === c.siswa.length - 1 ? 'disabled' : 'onclick="moveS(' + i + ',1)"') + '>▼\x3c/button>\x3c/td>' : '') + '\x3ctd>\x3cinput class="w" style="text-transform:uppercase" value="' + esc(s.nama) + '" onchange="sf(\'' + s.id + '\',\'nama\',this.value);this.value=this.value.toUpperCase()">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.nisn) + '" onchange="sf(\'' + s.id + '\',\'nisn\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.nis) + '" onchange="sf(\'' + s.id + '\',\'nis\',this.value)">\x3c/td>\x3ctd>\x3cselect onchange="sf(\'' + s.id + '\',\'jk\',this.value)">' + ['L', 'P'].map(j => '\x3coption' + (s.jk == j ? ' selected' : '') + '>' + j + '\x3c/option>').join('') + '\x3c/select>\x3c/td>\x3ctd>\x3cselect onchange="sf(\'' + s.id + '\',\'agama\',this.value)">' + ['', ...AG].map(j => '\x3coption' + (s.agama == j ? ' selected' : '') + '>' + j + '\x3c/option>').join('') + '\x3c/select>\x3c/td>\x3ctd>\x3cinput style="text-transform:capitalize" value="' + esc(s.tl) + '" onchange="sf(\'' + s.id + '\',\'tl\',this.value);this.value=toTitleCase(this.value)">\x3c/td>\x3ctd>\x3cinput type="date" value="' + esc(s.tgl) + '" onchange="sf(\'' + s.id + '\',\'tgl\',this.value)">\x3c/td>\x3ctd>\x3cinput class="w" style="text-transform:uppercase" value="' + esc(s.ortu || '') + '" placeholder="' + (k1 ? 'Nama Ayah' : 'Nama Ortu/Wali') + '" onchange="sf(\'' + s.id + '\',\'ortu\',this.value);this.value=this.value.toUpperCase()">\x3c/td>' + (k1 ? '\x3ctd>\x3cinput class="w" style="text-transform:uppercase" value="' + esc(s.ibu || '') + '" placeholder="Nama Ibu" onchange="sf(\'' + s.id + '\',\'ibu\',this.value);this.value=this.value.toUpperCase()">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.asal || '') + '" placeholder="TK / PAUD" onchange="sf(\'' + s.id + '\',\'asal\',this.value)">\x3c/td>\x3ctd>\x3cinput class="w" value="' + esc(s.almt || '') + '" placeholder="Desa Margamulya" onchange="sf(\'' + s.id + '\',\'almt\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.pkAyah || '') + '" placeholder="Petani/Wiraswasta" onchange="sf(\'' + s.id + '\',\'pkAyah\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.pkIbu || '') + '" placeholder="IRT/Wiraswasta" onchange="sf(\'' + s.id + '\',\'pkIbu\',this.value)">\x3c/td>\x3ctd>\x3cinput style="text-transform:uppercase" value="' + esc(s.waliNm || '') + '" placeholder="Opsional" onchange="sf(\'' + s.id + '\',\'waliNm\',this.value);this.value=this.value.toUpperCase()">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.waliPk || '') + '" placeholder="Opsional" onchange="sf(\'' + s.id + '\',\'waliPk\',this.value)">\x3c/td>\x3ctd>\x3cinput value="' + esc(s.waliAl || '') + '" placeholder="Opsional" onchange="sf(\'' + s.id + '\',\'waliAl\',this.value)">\x3c/td>' : '') + (adm ? '\x3ctd>\x3cbutton class="btn r" onclick="delS(\'' + s.id + '\')">Hapus\x3c/button>\x3c/td>' : '') + '\x3c/tr>').join('') + '\x3c/table>\x3c/div>\x3c/div>'
     };
     const sf = (id, k, v) => {
       if (['nama', 'ortu', 'ibu', 'waliNm'].includes(k)) v = String(v || '').toUpperCase();
       if (k == 'tl') v = toTitleCase(v);
-      C().siswa.find(s => s.id == id)[k] = v;
+      const s = C().siswa.find(s => s.id == id);
+      if (s) { s[k] = v; s._updAt = Date.now(); }
       sv();
     };
     const addS = () => {C().siswa.push({id: uid(), nama: '', nisn: '', nis: '', jk: 'L', agama: 'Islam', tl: '', tgl: '', ortu: ''}); sv(); draw()};
@@ -1735,8 +1751,13 @@ function smartMerge(cloud,local,preferAdmin){
   const res=JSON.parse(JSON.stringify(cloud));
   if(preferAdmin){
     if(local.wali)res.wali=local.wali;if(local.nip)res.nip=local.nip;if(local.ta)res.ta=local.ta;if(local.tgl)res.tgl=local.tgl;
-    const cMap=new Map((cloud.siswa||[]).map(s=>[(s.nisn||s.nama.toLowerCase().trim()),s]));
-    res.siswa=(local.siswa||[]).map(ls=>{const k=ls.nisn||ls.nama.toLowerCase().trim(),cs=cMap.get(k);return cs?Object.assign({},cs,ls,{id:cs.id}):ls});
+    const cMap=new Map((cloud.siswa||[]).map(s=>[s.id,s])),cNisnMap=new Map((cloud.siswa||[]).map(s=>[(s.nisn||s.nama.toLowerCase().trim()),s]));
+    res.siswa=(local.siswa||[]).map(ls=>{
+      const cs=cMap.get(ls.id)||cNisnMap.get(ls.nisn||ls.nama.toLowerCase().trim());
+      if(!cs)return ls;
+      const newerCloud=(cs._updAt||0)>(ls._updAt||0);
+      return newerCloud?Object.assign({},ls,cs,{id:cs.id}):Object.assign({},cs,ls,{id:cs.id});
+    });
     const idMap=new Map();(local.siswa||[]).forEach(ls=>{const k=ls.nisn||ls.nama.toLowerCase().trim(),cs=cMap.get(k);idMap.set(ls.id,cs?cs.id:ls.id)});
     ['1','2'].forEach(sm=>{res.sm[sm]=res.sm[sm]||{n:{},e:{},k:{}};const lsm=local.sm&&local.sm[sm];if(!lsm)return;
       Object.keys(lsm.n||{}).forEach(lid=>{const tid=idMap.get(lid)||lid;res.sm[sm].n[tid]=Object.assign({},lsm.n[lid],res.sm[sm].n[tid]||{})});
@@ -1766,8 +1787,25 @@ function smartMerge(cloud,local,preferAdmin){
     if(local.tp&&Object.keys(local.tp).length)res.tp=Object.assign({},res.tp,local.tp);
     if(local.tpA&&Object.keys(local.tpA).length)res.tpA=Object.assign({},res.tpA,local.tpA);
     if(local.ekskul&&local.ekskul.length)res.ekskul=local.ekskul;
-    const cMap=new Map((res.siswa||[]).map(s=>[(s.nisn||s.nama.toLowerCase().trim()),s]));
-    (local.siswa||[]).forEach(ls=>{const k=ls.nisn||ls.nama.toLowerCase().trim(),cs=cMap.get(k);
+    const cMap=new Map((res.siswa||[]).map(s=>[s.id,s])),cNisnMap=new Map((res.siswa||[]).map(s=>[(s.nisn||s.nama.toLowerCase().trim()),s]));
+    if(res.siswa&&res.siswa.length&&(local.siswa||[]).length){
+      const updatedMap=new Map();
+      (local.siswa||[]).forEach(ls=>{
+        const cs=cMap.get(ls.id)||cNisnMap.get(ls.nisn||ls.nama.toLowerCase().trim());
+        if(cs){
+          const newerCloud=(cs._updAt||0)>(ls._updAt||0);
+          updatedMap.set(cs.id,newerCloud?Object.assign({},ls,cs,{id:cs.id}):Object.assign({},cs,ls,{id:cs.id}));
+        }
+      });
+      const ordered=[];
+      (local.siswa||[]).forEach(ls=>{
+        const cs=cMap.get(ls.id)||cNisnMap.get(ls.nisn||ls.nama.toLowerCase().trim());
+        if(cs&&updatedMap.has(cs.id)){ordered.push(updatedMap.get(cs.id));updatedMap.delete(cs.id);}
+      });
+      updatedMap.forEach(rem=>ordered.push(rem));
+      res.siswa=ordered;
+    }
+    (local.siswa||[]).forEach(ls=>{const cs=cMap.get(ls.id)||cNisnMap.get(ls.nisn||ls.nama.toLowerCase().trim());
       if(cs){['1','2'].forEach(sm=>{res.sm[sm]=res.sm[sm]||{n:{},e:{},k:{}};const lsm=local.sm&&local.sm[sm];if(!lsm)return;
         if(lsm.n&&lsm.n[ls.id])res.sm[sm].n[cs.id]=Object.assign(res.sm[sm].n[cs.id]||{},lsm.n[ls.id]);
         if(lsm.e&&lsm.e[ls.id])res.sm[sm].e[cs.id]=Object.assign(res.sm[sm].e[cs.id]||{},lsm.e[ls.id]);
@@ -1926,8 +1964,12 @@ async function pull(k) {
 async function doSync(k, force) {
   k = k || CK();
   const w = wait('Menyinkronkan ' + lbl(k) + '...');
-  const snapBefore = { c: JSON.stringify(S.c), sy: JSON.stringify(S.sy) };
-  const oldKelas = S.c[k] ? JSON.parse(JSON.stringify(S.c[k])) : null;
+  const baseBefore = CLEAN_SNAP[k] ? JSON.parse(JSON.stringify(CLEAN_SNAP[k])) : (S.c[k] ? JSON.parse(JSON.stringify(S.c[k])) : null);
+  const snapBefore = { c: JSON.stringify(Object.assign({}, S.c, baseBefore ? { [k]: baseBefore } : {})), sy: JSON.stringify(S.sy) };
+
+  if (S.c[k] && Array.isArray(S.c[k].siswa)) {
+    S.c[k].siswa = S.c[k].siswa.filter(s => s && String(s.nama || '').trim() !== '');
+  }
 
   if (!isAdm()) await pullSch();
   const chk = await api('pullKelas', { kelas: k });
@@ -1941,7 +1983,8 @@ async function doSync(k, force) {
   w();
   draw();
   if (r.ok) {
-    const diffs = diffKelasSync(k, oldKelas, S.c[k]);
+    const diffs = diffKelasSync(k, baseBefore, S.c[k]);
+    CLEAN_SNAP[k] = JSON.parse(JSON.stringify(S.c[k]));
     LAST_SYNC_SNAP = diffs.length ? snapBefore : null;
     showSyncLog('Hasil Sinkronisasi ' + lbl(k), diffs.length ? [{ kelas: lbl(k), items: diffs }] : [], []);
     return 1;
@@ -1953,8 +1996,9 @@ async function doSync(k, force) {
 
 async function syncAll() {
   const w = wait('Sinkronisasi cerdas semua kelas...'), R = [], logs = [];
-  const snapBefore = { c: JSON.stringify(S.c), sy: JSON.stringify(S.sy) };
-  const oldAll = JSON.parse(JSON.stringify(S.c));
+  const baseAll = {};
+  CLS.forEach(k => { if (CLEAN_SNAP[k]) baseAll[k] = JSON.parse(JSON.stringify(CLEAN_SNAP[k])); else if (S.c[k]) baseAll[k] = JSON.parse(JSON.stringify(S.c[k])); });
+  const snapBefore = { c: JSON.stringify(Object.assign({}, S.c, baseAll)), sy: JSON.stringify(S.sy) };
 
   let r = await syncUsers(1); if (!r.ok) { w(); return msg(r.error); }
   await pushSch();
@@ -1962,7 +2006,10 @@ async function syncAll() {
   applyMeta(r.meta, null);
 
   for (const k of new Set([...Object.keys(r.meta), ...Object.keys(S.c)])) {
-    const m = r.meta[k], l = S.c[k], mine = l && l.siswa && l.siswa.length > 0, sy = S.sy[k];
+    if (S.c[k] && Array.isArray(S.c[k].siswa)) {
+      S.c[k].siswa = S.c[k].siswa.filter(s => s && String(s.nama || '').trim() !== '');
+    }
+    const m = r.meta[k], l = S.c[k], mine = l && l.siswa && l.siswa.length > 0;
     if (m) {
       const cld = JSON.parse(r.data[k]);
       if (!mine || synced(k)) {
@@ -1978,7 +2025,8 @@ async function syncAll() {
       if (!q.ok) R.push(lbl(k) + ': ' + q.error);
     }
 
-    const diffs = diffKelasSync(k, oldAll[k], S.c[k]);
+    const diffs = diffKelasSync(k, baseAll[k], S.c[k]);
+    if (S.c[k]) CLEAN_SNAP[k] = JSON.parse(JSON.stringify(S.c[k]));
     if (diffs.length) logs.push({ kelas: lbl(k), items: diffs });
   }
 

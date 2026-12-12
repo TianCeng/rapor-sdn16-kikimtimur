@@ -2040,7 +2040,7 @@ async function syncAll() {
 async function syncUsers(silent) {
   if (!isAdm()) return { ok: 1 };
   const c = UC();
-  const r = await api('saveUsers', { users: JSON.stringify(c.users) });
+const r = await api('saveUsers', { users: c.users });
   if (r.ok) {
     c.dirty = 0;
     c.sentAt = new Date().toISOString();

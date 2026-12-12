@@ -1148,14 +1148,12 @@
     function exp(a) {const ss = a ? C().siswa : [C().siswa.find(x => x.id == S.rs)]; dl('rapor-' + S.k + S.r + '-smt' + C().sem + '.html', '\x3c!DOCTYPE html>\x3chtml lang="id">\x3cmeta charset="utf-8">\x3ctitle>Rapor\x3c/title>\x3cstyle>' + document.querySelector('style').textContent + '\x3c/style>\x3cbody>\x3cdiv style="max-width:800px;margin:auto;padding:10px">' + ss.map(rapor).join('') + '\x3c/div>\x3c/body>\x3c/html>')}
     function kt(mid, i, v) {const s = C().siswa.find(x => x.id == S.rs), m = C().mapel.find(x => x.id == mid), n = tpOf(m, s).length, a = akhir(s.id, m), K = M().k, o = (K[s.id] = K[s.id] || {}); o.t = o.t || {}; if (!o.t[mid]) o.t[mid] = dflt(s, m); o.t[mid][i] = v; if (o.d) delete o.d[mid]; sv(); document.getElementById('pv').innerHTML = rapor(s); document.getElementById('d' + mid).value = desc(s, m)}
     function kd(mid, v) {const k = M().k; ((k[S.rs] = k[S.rs] || {}).d = k[S.rs].d || {})[mid] = v; sv(); document.getElementById('pv').innerHTML = rapor(C().siswa.find(x => x.id == S.rs))}
-    function imp(el) {const f = el.files && el.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => {try {const w = XLSX.read(e.target.result, {type: 'array'}), rows = XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]]); let upd = 0, add = 0; rows.forEach(x => {const nm = String(x.Nama || x['Nama Siswa'] || x['NAMA SISWA'] || '').trim().toUpperCase();; if (!nm) return; const nisn = String(x.NISN || '').trim(); let s = C().siswa.find(y => (nisn && String(y.nisn || '').trim() == nisn) || y.nama.trim().toLowerCase() == nm.toLowerCase()); const dt = {nama: nm, nisn, nis: String(x.NIS || '').trim(), jk: String(x.JK || x['L/P'] || 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L', agama: String(x.Agama || 'Islam').trim() || 'Islam', tl: String(x['Tempat Lahir'] || '').trim(), tgl: pd(x['Tanggal Lahir']), pddk: String(x['Pendidikan Sebelumnya'] || '').trim(), alamat: String(x['Alamat Siswa'] || x['Alamat Peserta Didik'] || x.Alamat || '').trim(), ayah: String(x['Nama Ayah'] || x['Nama Orang Tua'] || '').trim(), ibu: String(x['Nama Ibu'] || '').trim(), pkAyah: String(x['Pekerjaan Ayah'] || '').trim(), pkIbu: String(x['Pekerjaan Ibu'] || '').trim(), almOrtu: String(x['Alamat Orang Tua'] || '').trim(), ortu: String(x['Nama Orang Tua'] || x['Nama Ayah'] || x['Nama Wali'] || '').trim(), wali: String(x['Nama Wali'] || '').trim(), pkWali: String(x['Pekerjaan Wali'] || '').trim(), almWali: String(x['Alamat Wali'] || '').trim()}; if (s) {Object.assign(s, dt); upd++} else {C().siswa.push(Object.assign({id: uid()}, dt)); add++} }); sv(); draw(); msg(`Impor selesai: ${upd} siswa diperbarui (nilai tetap aman), ${add} siswa baru ditambahkan.`)} catch (err) {console.error(err); msg('File Excel tidak valid: ' + err.message)} el.value = ''}; r.readAsArrayBuffer(f)}
+    function imp(el) {const f = el.files && el.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => {try {const w = XLSX.read(e.target.result, {type: 'array'}), rows = XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]]); let upd = 0, add = 0; rows.forEach(x => {const nm = String(x.Nama || x['Nama Siswa'] || x['NAMA SISWA'] || '').trim().toUpperCase(); if (!nm) return; const nisn = String(x.NISN || '').trim(); let s = C().siswa.find(y => (nisn && String(y.nisn || '').trim() == nisn) || y.nama.trim().toLowerCase() == nm.toLowerCase()); const dt = {nama: nm, nisn, nis: String(x.NIS || '').trim(), jk: String(x.JK || x['L/P'] || 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L', agama: String(x.Agama || 'Islam').trim() || 'Islam', tl: toTitleCase(x['Tempat Lahir'] || ''), tgl: pd(x['Tanggal Lahir']), asal: String(x['Pendidikan Sebelumnya'] || '').trim(), almt: String(x['Alamat Siswa'] || x['Alamat Peserta Didik'] || x.Alamat || '').trim(), ibu: String(x['Nama Ibu'] || '').trim().toUpperCase(), pkAyah: String(x['Pekerjaan Ayah'] || '').trim(), pkIbu: String(x['Pekerjaan Ibu'] || '').trim(), ortu: String(x['Nama Orang Tua'] || x['Nama Ayah'] || x['Nama Wali'] || '').trim().toUpperCase(), waliNm: String(x['Nama Wali'] || '').trim().toUpperCase(), waliPk: String(x['Pekerjaan Wali'] || '').trim(), waliAl: String(x['Alamat Wali'] || '').trim()}; if (s) {Object.assign(s, dt); upd++} else {C().siswa.push(Object.assign({id: uid()}, dt)); add++} }); sv(); draw(); msg(`Impor selesai: ${upd} siswa diperbarui (nilai tetap aman), ${add} siswa baru ditambahkan.`)} catch (err) {console.error(err); msg('File Excel tidak valid: ' + err.message)} el.value = ''}; r.readAsArrayBuffer(f)}
     function setBobot(id, tipe, val) {const m = C().mapel.find(x => x.id == id); if (!m) return; val = Math.min(100, Math.max(0, +val || 0)); let bTp = m.bs !== undefined ? m.bf : (m.bf === 50 ? 40 : m.bf), bSts = m.bs !== undefined ? m.bs : (m.bf === 50 ? 30 : 0); if (tipe == 'tp') {bTp = val; if (bTp + bSts > 100) bSts = 100 - bTp} else {bSts = val; if (bTp + bSts > 100) bTp = 100 - bSts} m.bf = bTp; m.bs = bSts; sv(); draw()}
-    V.mapel = () => {const c = C(); return '\x3cdiv class="card">\x3ch2>Mapel & Bobot Kelas ' + S.k + S.r + '\x3c/h2>\x3cp class="note">Nilai akhir = (Rata-rata TP × Bobot TP) + (STS × Bobot STS) + (SAS × Bobot SAS). Total bobot otomatis 100%.\x3c/p>\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>Nama Mapel\x3c/th>\x3cth>KKM\x3c/th>\x3cth>Bobot TP %\x3c/th>\x3cth>Bobot STS %\x3c/th>\x3cth>Bobot SAS %\x3c/th>\x3cth>Jenis Mapel\x3c/th>\x3cth>\x3c/th>\x3c/tr>' + c.mapel.map(m => {const bTp = m.bs !== undefined ? m.bf : (m.bf === 50 ? 40 : m.bf), bSts = m.bs !== undefined ? m.bs : (m.bf === 50 ? 30 : 0), bSas = Math.max(0, 100 - bTp - bSts), jns = m.ag ? 'ag' : m.sp ? 'sp' : m.ml ? 'ml' : ''; return '\x3ctr>\x3ctd>\x3cinput class="w" value="' + esc(m.nama) + '" onchange="mf(\'' + m.id + '\',\'nama\',this.value)">\x3c/td>\x3ctd>\x3cinput type="number" value="' + m.kkm + '" min="0" max="100" onchange="mf(\'' + m.id + '\',\'kkm\',+this.value)">\x3c/td>\x3ctd>\x3cinput type="number" value="' + bTp + '" min="0" max="100" onchange="setBobot(\'' + m.id + '\',\'tp\',this.value)">\x3c/td>\x3ctd>\x3cinput type="number" value="' + bSts + '" min="0" max="100" onchange="setBobot(\'' + m.id + '\',\'sts\',this.value)">\x3c/td>\x3ctd>\x3cb>' + bSas + '\x3c/b>\x3c/td>\x3ctd>\x3cselect onchange="mg(\'' + m.id + '\',this.value)">\x3coption value=""' + (!jns ? ' selected' : '') + '>Mapel Utama\x3c/option>\x3coption value="ag"' + (jns == 'ag' ? ' selected' : '') + '>Pendidikan Agama\x3c/option>\x3coption value="sp"' + (jns == 'sp' ? ' selected' : '') + '>Seni Pilihan\x3c/option>\x3coption value="ml"' + (jns == 'ml' ? ' selected' : '') + '>Muatan Lokal\x3c/option>\x3c/select>\x3c/td>\x3ctd>\x3cbutton class="btn r" onclick="delM(\'' + m.id + '\')">Hapus\x3c/button>\x3c/td>\x3c/tr>'}).join('') + '\x3c/table>\x3c/div>\x3cdiv class="row">\x3cbutton class="btn" onclick="C().mapel.push({id:uid(),nama:\'Mapel Baru\',ag:false,kkm:75,bf:40,bs:30});sv();draw()">+ Tambah Mapel\x3c/button>\x3c/div>\x3c/div>'};
+    V.mapel = () => {const c = C(); return '\x3cdiv class="card">\x3ch2>Mapel & Bobot ' + lbl(CK()) + '\x3c/h2>\x3cp class="note">Nilai akhir = (Rata-rata TP × Bobot TP) + (STS × Bobot STS) + (SAS × Bobot SAS). Total bobot otomatis 100%.\x3c/p>\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>Nama Mapel\x3c/th>\x3cth>KKM\x3c/th>\x3cth>Bobot TP %\x3c/th>\x3cth>Bobot STS %\x3c/th>\x3cth>Bobot SAS %\x3c/th>\x3cth>Jenis Mapel\x3c/th>\x3cth>\x3c/th>\x3c/tr>' + c.mapel.map(m => {const bTp = m.bs !== undefined ? m.bf : (m.bf === 50 ? 40 : m.bf), bSts = m.bs !== undefined ? m.bs : (m.bf === 50 ? 30 : 0), bSas = Math.max(0, 100 - bTp - bSts), jns = m.ag ? 'ag' : m.sp ? 'sp' : m.ml ? 'ml' : ''; return '\x3ctr>\x3ctd>\x3cinput class="w" value="' + esc(m.nama) + '" onchange="mf(\'' + m.id + '\',\'nama\',this.value)">\x3c/td>\x3ctd>\x3cinput type="number" value="' + m.kkm + '" min="0" max="100" onchange="mf(\'' + m.id + '\',\'kkm\',+this.value)">\x3c/td>\x3ctd>\x3cinput type="number" value="' + bTp + '" min="0" max="100" onchange="setBobot(\'' + m.id + '\',\'tp\',this.value)">\x3c/td>\x3ctd>\x3cinput type="number" value="' + bSts + '" min="0" max="100" onchange="setBobot(\'' + m.id + '\',\'sts\',this.value)">\x3c/td>\x3ctd>\x3cb>' + bSas + '\x3c/b>\x3c/td>\x3ctd>\x3cselect onchange="mg(\'' + m.id + '\',this.value)">\x3coption value=""' + (!jns ? ' selected' : '') + '>Mapel Utama\x3c/option>\x3coption value="ag"' + (jns == 'ag' ? ' selected' : '') + '>Pendidikan Agama\x3c/option>\x3coption value="sp"' + (jns == 'sp' ? ' selected' : '') + '>Seni Pilihan\x3c/option>\x3coption value="ml"' + (jns == 'ml' ? ' selected' : '') + '>Muatan Lokal\x3c/option>\x3c/select>\x3c/td>\x3ctd>\x3cbutton class="btn r" onclick="delM(\'' + m.id + '\')">Hapus\x3c/button>\x3c/td>\x3c/tr>'}).join('') + '\x3c/table>\x3c/div>\x3cdiv class="row">\x3cbutton class="btn" onclick="C().mapel.push({id:uid(),nama:\'Mapel Baru\',ag:false,kkm:75,bf:40,bs:30});sv();draw()">+ Tambah Mapel\x3c/button>\x3c/div>\x3c/div>'};
     const mf = (id, k, v) => {C().mapel.find(m => m.id == id)[k] = v; sv()};
     const mg = (id, v) => {const c = C(), m = c.mapel.find(x => x.id == id); if (v == 'ag' && c.mapel.some(x => x.id != id && x.ag)) {msg('Jenis "Pendidikan Agama" hanya boleh dipilih untuk 1 mata pelajaran saja (otomatis menyesuaikan agama tiap siswa).'); draw(); return } m.ag = v == 'ag'; m.ml = v == 'ml'; m.sp = v == 'sp'; sv(); draw()};
-    const addM = () => {C().mapel.push({id: uid(), nama: 'Mata Pelajaran Baru', kkm: 70, btp: 50, bsts: 20, bsas: 30, ag: 0, jns: 'wajib'}); sv(); draw()};
-    const delM = id => ask('Hapus mata pelajaran ini beserta nilainya?', () => {const c = C(); c.mapel = c.mapel.filter(m => m.id != id); [1, 2].forEach(s => {const d = c.semData?.[s] || c.d?.[s] || c.s?.[s]; if (d && d.n) Object.values(d.n).forEach(n => delete n[id]);}); sv(); draw()});
-
+    const delM = id => ask('Hapus mata pelajaran ini beserta nilainya?', () => {const c = C(); c.mapel = c.mapel.filter(m => m.id != id); [1, 2].forEach(s => {if (c.sm?.[s]?.n) Object.values(c.sm[s].n).forEach(n => delete n[id]);}); sv(); draw()});
     
 // ================= [BAGIAN NAV] SIDEBAR & RENDER UTAMA (draw0) =================
 const NI={"dash": "M3 11l9-8 9 8v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z", "rekap": "M4 20V10M10 20V4M16 20v-8M22 20H2", "allsiswa": "M16 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.5 11a4 4 0 100-8 4 4 0 000 8M21 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8", "akun": "M15 7a4 4 0 11-8 0 4 4 0 018 0M3 21a7 7 0 0114 0M19 8v6M16 11h6", "sekolah": "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6", "siswa": "M16 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.5 11a4 4 0 100-8 4 4 0 000 8", "mapel": "M4 5a2 2 0 012-2h14v16H6a2 2 0 00-2 2zM4 19v2h16", "tp": "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", "tpa": "M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z", "nilai": "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z", "eks": "M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z", "leger": "M3 4h18v16H3zM3 10h18M3 15h18M9 4v16", "rapor": "M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9zM14 3v6h6M8 13h8M8 17h8", "kartu": "M3 5h18v14H3zM7 10h4M7 14h6M15 10h2", "arsip": "M3 4h18v4H3zM5 8v12h14V8M10 12h4", "bulb": "M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"};
@@ -1619,8 +1617,8 @@ const NOURL=!SCRIPT_URL||SCRIPT_URL.includes('MASUKKAN');
 let A=null,SES=null;
 const $ = i => document.getElementById(i), isAdm = () => A && A.role == 'admin', CK = () => S.k + S.r,
   uKelas = (u = A) => !u ? '' : (u.kelas || (u.role == 'mapel' ? 'ALL' : '')),
-  uKelasList = (u = A) => {const r = uKelas(u); if (!r) return []; if (r == 'ALL') return ['ALL']; return r.split(',').map(x => x.trim()).filter(Boolean)},
-  myKelasList = (u = A) => (isAdm() || uKelasList(u).includes('ALL')) ? CLS : CLS.filter(k => uKelasList(u).includes(k)),
+  uKelasList = (u = A) => {const r = uKelas(u); if (!r) return []; if (r.toUpperCase() == 'ALL') return ['ALL']; return r.split(',').map(x => x.trim().toUpperCase()).filter(Boolean)},
+  myKelasList = (u = A) => (isAdm() || uKelasList(u).includes('ALL')) ? CLS : CLS.filter(k => uKelasList(u).includes(k.toUpperCase())),
   uMapels = (u = A) => {if (!u || u.role == 'admin') return ['ALL']; const r = u.mapel || (u.role == 'mapel' ? '' : 'ALL'); return r ? r.split(',').map(x => x.trim()).filter(Boolean) : []},
   isAllKelas = () => isAdm() || uKelasList().includes('ALL'),
   isAllMapel = () => isAdm() || uMapels().includes('ALL'),
@@ -1787,44 +1785,63 @@ function diffKelasSync(k, oldC, newC) {
   const notes = [];
   const oS = (oldC && oldC.siswa) || [], nS = (newC && newC.siswa) || [];
   const oMap = new Map(oS.map(s => [s.id, s])), nMap = new Map(nS.map(s => [s.id, s]));
+  const namaOf = sid => (nMap.get(sid) || oMap.get(sid) || {}).nama || sid;
+  const ringkasNama = arr => arr.length <= 3 ? arr.join(', ') : arr.slice(0, 3).join(', ') + ` (+${arr.length - 3} lainnya)`;
 
-  let tambahS = 0, hapusS = 0, ubahBio = 0;
+  const tambahList = [], hapusList = [], bioList = [];
   nS.forEach(s => {
     const o = oMap.get(s.id);
-    if (!o) tambahS++;
-    else if (JSON.stringify(o) !== JSON.stringify(s)) ubahBio++;
+    if (!o) tambahList.push(s.nama || 'Tanpa Nama');
+    else if (JSON.stringify(o) !== JSON.stringify(s)) bioList.push(s.nama || 'Tanpa Nama');
   });
-  oS.forEach(s => { if (!nMap.has(s.id)) hapusS++; });
+  oS.forEach(s => { if (!nMap.has(s.id)) hapusList.push(s.nama || 'Tanpa Nama'); });
 
-  if (tambahS) notes.push(`+${tambahS} siswa baru`);
-  if (hapusS) notes.push(`-${hapusS} siswa dihapus`);
-  if (ubahBio) notes.push(`${ubahBio} biodata/urutan siswa diperbarui`);
-
-  const oM = (oldC && oldC.mapel) || [], nM = (newC && newC.mapel) || [];
-  if (JSON.stringify(oM) !== JSON.stringify(nM)) {
-    notes.push('Mapel, KKM, atau TP diperbarui');
+  if (tambahList.length) notes.push(`+${tambahList.length} siswa baru (${ringkasNama(tambahList)})`);
+  if (hapusList.length) notes.push(`-${hapusList.length} siswa dihapus (${ringkasNama(hapusList)})`);
+  if (bioList.length) notes.push(`Biodata ${bioList.length} siswa diperbarui (${ringkasNama(bioList)})`);
+  if (!bioList.length && oS.length === nS.length && oS.some((s, idx) => nS[idx] && s.id !== nS[idx].id)) {
+    notes.push('Urutan daftar siswa diperbarui');
   }
 
-  let ubahNilai = 0, ubahCatatan = 0;
+  const oM = (oldC && oldC.mapel) || [], nM = (newC && newC.mapel) || [];
+  const mMap = new Map([...oM, ...nM].map(m => [m.id, m.nama]));
+  if (JSON.stringify(oM) !== JSON.stringify(nM) || JSON.stringify(oldC?.tp || {}) !== JSON.stringify(newC?.tp || {}) || JSON.stringify(oldC?.tpA || {}) !== JSON.stringify(newC?.tpA || {})) {
+    notes.push('Mapel, KKM, Bobot, atau TP diperbarui');
+  }
+
+  const mapelChanged = new Map();
+  let ubahKet = 0;
   [1, 2].forEach(sem => {
-    const oD = (oldC && oldC[sem]) || {}, nD = (newC && newC[sem]) || {};
+    const oD = (oldC && oldC.sm && oldC.sm[sem]) || {}, nD = (newC && newC.sm && newC.sm[sem]) || {};
     const oN = oD.n || {}, nN = nD.n || {};
-    const allSidN = new Set([...Object.keys(oN), ...Object.keys(nN)]);
-    allSidN.forEach(sid => {
-      if (JSON.stringify(oN[sid] || {}) !== JSON.stringify(nN[sid] || {})) ubahNilai++;
+    new Set([...Object.keys(oN), ...Object.keys(nN)]).forEach(sid => {
+      const oSub = oN[sid] || {}, nSub = nN[sid] || {};
+      new Set([...Object.keys(oSub), ...Object.keys(nSub)]).forEach(mid => {
+        if (JSON.stringify(oSub[mid] || {}) !== JSON.stringify(nSub[mid] || {})) {
+          const mNm = mMap.get(mid) || 'Mapel';
+          if (!mapelChanged.has(mNm)) mapelChanged.set(mNm, new Set());
+          mapelChanged.get(mNm).add(namaOf(sid));
+        }
+      });
     });
+
+    const oE = oD.e || {}, nE = nD.e || {};
     const oK = oD.k || {}, nK = nD.k || {};
-    const allSidK = new Set([...Object.keys(oK), ...Object.keys(nK)]);
-    allSidK.forEach(sid => {
-      if (JSON.stringify(oK[sid] || {}) !== JSON.stringify(nK[sid] || {})) ubahCatatan++;
+    new Set([...Object.keys(oE), ...Object.keys(nE), ...Object.keys(oK), ...Object.keys(nK)]).forEach(sid => {
+      if (JSON.stringify(oE[sid] || {}) !== JSON.stringify(nE[sid] || {}) || JSON.stringify(oK[sid] || {}) !== JSON.stringify(nK[sid] || {})) {
+        ubahKet++;
+      }
     });
   });
 
-  if (ubahNilai) notes.push(`${ubahNilai} data nilai siswa diperbarui`);
-  if (ubahCatatan) notes.push(`${ubahCatatan} catatan/ekskul/absensi diperbarui`);
+  mapelChanged.forEach((siswaSet, mNm) => {
+    const arr = [...siswaSet];
+    notes.push(`Nilai ${mNm} diperbarui (${arr.length} siswa: ${ringkasNama(arr)})`);
+  });
+  if (ubahKet) notes.push(`Ekskul / absensi / catatan ${ubahKet} siswa diperbarui`);
 
   if (!notes.length && JSON.stringify(oldC || {}) !== JSON.stringify(newC || {})) {
-    notes.push('Pengaturan kelas / wali kelas diperbarui');
+    notes.push('Info wali kelas / semester / tanggal rapor diperbarui');
   }
   return notes;
 }
@@ -1864,7 +1881,7 @@ function showSyncLog(title, logs, warnings) {
 
   const o = document.createElement('div');
   o.className = 'ov noprint';
-  o.innerHTML = `<div class="bx" style="max-width:490px;max-height:85vh;overflow-y:auto">
+  o.innerHTML = `<div class="bx" style="max-width:500px;max-height:85vh;overflow-y:auto">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <span style="background:#dbeafe;color:#1d4ed8;font-weight:700;padding:3px 10px;border-radius:99px;font-size:11.5px">📋 LOG SINKRONISASI</span>
       <span style="font-size:12px;color:var(--m)">${fmtDT(new Date().toISOString())}</span>
@@ -1902,6 +1919,7 @@ async function pull(k) {
   const diffs = diffKelasSync(k, oldKelas, S.c[k]);
   LAST_SYNC_SNAP = diffs.length ? snapBefore : null;
   showSyncLog('Hasil Tarik Nilai Guru — ' + lbl(k), diffs.length ? [{ kelas: lbl(k), items: diffs }] : [], []);
+  return 1;
 }
 
 
@@ -2095,54 +2113,56 @@ S.ku = Object.assign({judul: 'KARTU PESERTA UJIAN', ruang: 'I (SATU)', prefix: '
     function hapusArsip(idx) {
       if (!isAdm() || inArsip()) return;
       const it = (S.arsip || [])[idx]; if (!it) return;
-      if (!confirm('Hapus permanen arsip TA ' + it.ta + '?')) return;
-      S.arsip.splice(idx, 1); sv(); draw();
+      ask('Hapus permanen arsip TA ' + it.ta + '?', () => {
+        S.arsip.splice(idx, 1); sv(); draw(); toast('Arsip TA ' + it.ta + ' dihapus.');
+      });
     }
     function prosesNaikKelas() {
       if (!isAdm() || inArsip()) return;
       const taLama = (S.c['1'] && S.c['1'].ta) || C().ta || '2026/2027';
       const m = taLama.match(/(\d{4})\s*\/\s*(\d{4})/);
       const saranTa = m ? (+m[1] + 1) + '/' + (+m[2] + 1) : '2027/2028';
-      const taBaru = prompt('LANGKAH 1/2 — Masukkan Tahun Ajaran BARU setelah kenaikan kelas:', saranTa);
-      if (!taBaru || !taBaru.trim()) return;
-      if (!confirm('KONFIRMASI KENAIKAN KELAS OTOMATIS:\n\n1. Seluruh data TA ' + taLama + ' akan otomatis DIARSIPKAN lebih dulu.\n2. Siswa Kelas 1 -> 2, 2 -> 3, 3 -> 4, 4 -> 5, 5 -> 6 (rombel tetap).\n3. Siswa Kelas 6 otomatis lulus (tersimpan di Arsip TA ' + taLama + ').\n4. Kelas 1 dikosongkan untuk siswa baru & semua nilai direset bersih ke Semester 1 TA ' + taBaru.trim() + '.\n\nLanjutkan proses kenaikan kelas?')) return;
-      S.arsip = S.arsip || [];
-      const snap = JSON.parse(JSON.stringify({c: S.c, sch: S.sch, ku: S.ku}));
-      const exIdx = S.arsip.findIndex(x => x.ta === taLama);
-      const rec = {ta: taLama, at: new Date().toISOString(), by: A.nama, data: snap};
-      if (exIdx >= 0) S.arsip[exIdx] = rec; else S.arsip.unshift(rec);
-      const oldC = JSON.parse(JSON.stringify(S.c));
-      const oldFoto = JSON.parse(JSON.stringify((S.ku && S.ku.foto) || {}));
-      const newFoto = {};
-      ['', 'A', 'B', 'C'].forEach(r => {
-        for (let k = 6; k >= 2; k--) {
-          const dst = k + r, src = (k - 1) + r;
-          if (!oldC[src] || !S.c[dst]) continue;
-          const keepIds = new Set();
-          S.c[dst].siswa = JSON.parse(JSON.stringify(oldC[src].siswa || [])).filter(s => {
-            const nk = ((oldC[src].s && oldC[src].s[s.id]) || {}).nk;
-            return nk !== 'T';
+      inpDlg('LANGKAH 1/2 — Masukkan Tahun Ajaran BARU setelah kenaikan kelas:', saranTa, taBaru => {
+        const tb = taBaru.trim(); if (!tb) return;
+        ask('KONFIRMASI KENAIKAN KELAS OTOMATIS:\n\n1. Seluruh data TA ' + taLama + ' akan otomatis DIARSIPKAN lebih dulu.\n2. Siswa Kelas I -> II, II -> III, III -> IV, IV -> V, V -> VI (rombel tetap).\n3. Siswa Kelas VI otomatis lulus (tersimpan di Arsip TA ' + taLama + ').\n4. Kelas I dikosongkan untuk siswa baru & semua nilai direset bersih ke Semester 1 TA ' + tb + '.\n\nLanjutkan proses kenaikan kelas?', () => {
+          S.arsip = S.arsip || [];
+          const snap = JSON.parse(JSON.stringify({c: S.c, sch: S.sch, ku: S.ku}));
+          const exIdx = S.arsip.findIndex(x => x.ta === taLama);
+          const rec = {ta: taLama, at: new Date().toISOString(), by: A.nama, data: snap};
+          if (exIdx >= 0) S.arsip[exIdx] = rec; else S.arsip.unshift(rec);
+          const oldC = JSON.parse(JSON.stringify(S.c));
+          const oldFoto = JSON.parse(JSON.stringify((S.ku && S.ku.foto) || {}));
+          const newFoto = {};
+          ['', 'A', 'B', 'C'].forEach(r => {
+            for (let k = 6; k >= 2; k--) {
+              const dst = k + r, src = (k - 1) + r;
+              if (!oldC[src] || !S.c[dst]) continue;
+              S.c[dst].siswa = JSON.parse(JSON.stringify(oldC[src].siswa || [])).filter(s => {
+                const nk = ((oldC[src].sm && oldC[src].sm[2] && oldC[src].sm[2].k && oldC[src].sm[2].k[s.id]) || {}).nk;
+                return nk !== 'T';
+              });
+              S.c[dst].siswa.forEach(s => {if (oldFoto[s.id]) newFoto[s.id] = oldFoto[s.id]});
+              if (oldC[dst] && oldC[dst].siswa) {
+                oldC[dst].siswa.forEach(s => {
+                  const nk = ((oldC[dst].sm && oldC[dst].sm[2] && oldC[dst].sm[2].k && oldC[dst].sm[2].k[s.id]) || {}).nk;
+                  if (nk === 'T') {S.c[dst].siswa.push(JSON.parse(JSON.stringify(s))); if (oldFoto[s.id]) newFoto[s.id] = oldFoto[s.id]}
+                });
+              }
+            }
+            const k1 = '1' + r;
+            if (S.c[k1]) S.c[k1].siswa = [];
           });
-          S.c[dst].siswa.forEach(s => {keepIds.add(s.id); if (oldFoto[s.id]) newFoto[s.id] = oldFoto[s.id]});
-          if (oldC[dst] && oldC[dst].siswa) {
-            oldC[dst].siswa.forEach(s => {
-              const nk = ((oldC[dst].s && oldC[dst].s[s.id]) || {}).nk;
-              if (nk === 'T') {S.c[dst].siswa.push(JSON.parse(JSON.stringify(s))); if (oldFoto[s.id]) newFoto[s.id] = oldFoto[s.id]}
-            });
-          }
-        }
-        const k1 = '1' + r;
-        if (S.c[k1]) S.c[k1].siswa = [];
+          CLS.forEach(k => {
+            if (!S.c[k]) return;
+            S.c[k].ta = tb; S.c[k].sem = 1; S.c[k].tgl = '';
+            S.c[k].sm = {1: {n: {}, e: {}, k: {}}, 2: {n: {}, e: {}, k: {}}};
+            S.lk[k] = {on: 0, by: '', at: ''};
+          });
+          if (S.ku) {S.ku.foto = newFoto; S.ku.nop = {}; S.ku.meja = {}}
+          sv(); draw();
+          msg('Kenaikan kelas ke TA ' + tb + ' berhasil!\n\nData lama TA ' + taLama + ' tersimpan di Arsip. Silakan klik "Sinkronkan Semua Kelas" agar seluruh guru mendapatkan data kelas barunya.');
+        });
       });
-      CLS.forEach(k => {
-        if (!S.c[k]) return;
-        S.c[k].ta = taBaru.trim(); S.c[k].sem = 1; S.c[k].tgl = '';
-        S.c[k].s = {}; S.c[k].k = {};
-        S.lk[k] = {on: 0, by: '', at: ''};
-      });
-      if (S.ku) {S.ku.foto = newFoto; S.ku.nop = {}; S.ku.meja = {}}
-      sv(); draw();
-      msg('Kenaikan kelas ke TA ' + taBaru.trim() + ' berhasil!\n\nData lama TA ' + taLama + ' tersimpan di Arsip. Silakan klik "Sinkronkan Semua Kelas" agar seluruh guru mendapatkan data kelas barunya.');
     }
     V.arsip = () => {
       if (!isAdm()) return ''; const list = S.arsip || [], taAktif = (S.c['1'] && S.c['1'].ta) || C().ta || '-';

@@ -1817,7 +1817,6 @@ function smartMerge(cloud,local,preferAdmin){
 }
 async function push(k,force){if(isAdm())await pushSch();const c=S.c[k],f=fp(k),r=await api('saveNilai',{kelas:k,data:JSON.stringify(c),rows:flat(k),base:(S.sy[k]||{}).rev||0,force:force?1:0});
 if(r.ok){S.sy[k]={fp:f,at:r.meta.at,rev:r.meta.rev};applyMeta({[k]:r.meta},[k])}return r}
-let LAST_SYNC_SNAP = null;
 
 function diffKelasSync(k, oldC, newC) {
   const notes = [];

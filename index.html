@@ -1882,6 +1882,29 @@ function showSyncLog(title, logs, warnings) {
   document.body.appendChild(o);
 }
 
+async function pull(k) {
+  k = k || CK();
+  const w = wait('Menarik nilai guru ' + lbl(k) + '...');
+  const snapBefore = { c: JSON.stringify(S.c), sy: JSON.stringify(S.sy) };
+  const oldKelas = S.c[k] ? JSON.parse(JSON.stringify(S.c[k])) : null;
+
+  const chk = await api('pullKelas', { kelas: k });
+  w();
+  if (!chk.ok || !chk.data) return msg(chk.error || 'Data ' + lbl(k) + ' di server pusat masih kosong.');
+
+  const cld = JSON.parse(chk.data);
+  S.c[k] = smartMerge(cld, S.c[k], false);
+  S.sy[k] = { fp: fp(k), at: chk.meta.at, rev: chk.meta.rev };
+  applyMeta({ [k]: chk.meta }, [k]);
+  sv();
+  draw();
+
+  const diffs = diffKelasSync(k, oldKelas, S.c[k]);
+  LAST_SYNC_SNAP = diffs.length ? snapBefore : null;
+  showSyncLog('Hasil Tarik Nilai Guru — ' + lbl(k), diffs.length ? [{ kelas: lbl(k), items: diffs }] : [], []);
+}
+
+
 async function doSync(k, force) {
   k = k || CK();
   const w = wait('Menyinkronkan ' + lbl(k) + '...');

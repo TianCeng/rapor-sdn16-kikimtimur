@@ -1901,13 +1901,16 @@ function showSyncLog(title, logs, warnings) {
   const listHtml = hasChanges
     ? logs.map(item => `
         <div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;background:var(--bg);border:1px solid var(--l)">
-          <div style="font-weight:700;font-size:13px;color:var(--b);margin-bottom:3px">${esc(item.kelas)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+            <span style="font-weight:700;font-size:13px;color:var(--b)">${esc(item.kelas)}</span>
+            ${item.arah ? `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:${item.arah.includes('Laptop → Pusat') ? '#dcfce7;color:#15803d' : item.arah.includes('Pusat → Laptop') ? '#e0f2fe;color:#0369a1' : '#fef3c7;color:#92400e'}">${esc(item.arah)}</span>` : ''}
+          </div>
           <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--t)">
             ${item.items.map(x => `<li>${esc(x)}</li>`).join('')}
           </ul>
         </div>`).join('')
     : `<div style="padding:12px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;font-size:13px;margin-bottom:10px">
-         ✅ Tidak ada perubahan data baru — data lokal & server pusat sudah sama persis.
+         ✅ Tidak ada perubahan data baru — data laptop &amp; server pusat sudah sama persis.
        </div>`;
 
   const warnHtml = (warnings && warnings.length)
@@ -1918,7 +1921,7 @@ function showSyncLog(title, logs, warnings) {
 
   const o = document.createElement('div');
   o.className = 'ov noprint';
-  o.innerHTML = `<div class="bx" style="max-width:500px;max-height:85vh;overflow-y:auto">
+  o.innerHTML = `<div class="bx" style="max-width:520px;max-height:85vh;overflow-y:auto">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <span style="background:#dbeafe;color:#1d4ed8;font-weight:700;padding:3px 10px;border-radius:99px;font-size:11.5px">📋 LOG SINKRONISASI</span>
       <span style="font-size:12px;color:var(--m)">${fmtDT(new Date().toISOString())}</span>
@@ -1930,7 +1933,7 @@ function showSyncLog(title, logs, warnings) {
       ${hasChanges && LAST_SYNC_SNAP
         ? `<button class="btn r" style="font-size:12px;padding:6px 12px" onclick="undoLastSync()">↩️ Urungkan Sinkronisasi Ini</button>`
         : `<span></span>`}
-      <button class="btn" onclick="this.closest('.ov').remove()">Selesai & Tutup</button>
+      <button class="btn" onclick="this.closest('.ov').remove()">Selesai &amp; Tutup</button>
     </div>
   </div>`;
   document.body.appendChild(o);
@@ -1955,25 +1958,26 @@ async function pull(k) {
 
   const diffs = diffKelasSync(k, oldKelas, S.c[k]);
   LAST_SYNC_SNAP = diffs.length ? snapBefore : null;
-  showSyncLog('Hasil Tarik Nilai Guru — ' + lbl(k), diffs.length ? [{ kelas: lbl(k), items: diffs }] : [], []);
+  showSyncLog('Hasil Tarik Nilai Guru — ' + lbl(k), diffs.length ? [{ kelas: lbl(k), arah: '⬇️ Dari Pusat → Laptop', items: diffs }] : [], []);
   return 1;
 }
-
 
 async function doSync(k, force) {
   k = k || CK();
   const w = wait('Menyinkronkan ' + lbl(k) + '...');
   const baseBefore = CLEAN_SNAP[k] ? JSON.parse(JSON.stringify(CLEAN_SNAP[k])) : (S.c[k] ? JSON.parse(JSON.stringify(S.c[k])) : null);
   const snapBefore = { c: JSON.stringify(Object.assign({}, S.c, baseBefore ? { [k]: baseBefore } : {})), sy: JSON.stringify(S.sy) };
+  const beforeSyncLocal = S.c[k] ? JSON.parse(JSON.stringify(S.c[k])) : null;
 
   if (S.c[k] && Array.isArray(S.c[k].siswa)) {
     S.c[k].siswa = S.c[k].siswa.filter(s => s && String(s.nama || '').trim() !== '');
   }
 
+  let cld = null;
   if (!isAdm()) await pullSch();
   const chk = await api('pullKelas', { kelas: k });
   if (chk.ok && chk.data) {
-    const cld = JSON.parse(chk.data);
+    cld = JSON.parse(chk.data);
     S.c[k] = smartMerge(cld, S.c[k], isAdm());
     S.sy[k] = { fp: '', at: chk.meta.at, rev: chk.meta.rev };
     sv();
@@ -1983,9 +1987,12 @@ async function doSync(k, force) {
   draw();
   if (r.ok) {
     const diffs = diffKelasSync(k, baseBefore, S.c[k]);
+    const fromCloud = cld && diffKelasSync(k, beforeSyncLocal, S.c[k]).length > 0;
+    const fromLaptop = !cld || diffKelasSync(k, cld, S.c[k]).length > 0;
+    const arah = (fromCloud && fromLaptop) ? '🔄 Gabung Dua Arah (Laptop ↔ Pusat)' : fromCloud ? '⬇️ Dari Pusat → Laptop' : '⬆️ Dari Laptop → Pusat';
     CLEAN_SNAP[k] = JSON.parse(JSON.stringify(S.c[k]));
     LAST_SYNC_SNAP = diffs.length ? snapBefore : null;
-    showSyncLog('Hasil Sinkronisasi ' + lbl(k), diffs.length ? [{ kelas: lbl(k), items: diffs }] : [], []);
+    showSyncLog('Hasil Sinkronisasi ' + lbl(k), diffs.length ? [{ kelas: lbl(k), arah, items: diffs }] : [], []);
     return 1;
   }
   if (r.code == 'LOCKED') { applyMeta({ [k]: r.meta }, [k]); draw(); }
@@ -2009,13 +2016,16 @@ async function syncAll() {
       S.c[k].siswa = S.c[k].siswa.filter(s => s && String(s.nama || '').trim() !== '');
     }
     const m = r.meta[k], l = S.c[k], mine = l && l.siswa && l.siswa.length > 0;
+    let arah = '⬆️ Dari Laptop → Pusat';
     if (m) {
       const cld = JSON.parse(r.data[k]);
       if (!mine || synced(k)) {
         S.c[k] = cld;
         S.sy[k] = { fp: fp(k), at: m.at, rev: m.rev };
+        arah = '⬇️ Dari Pusat → Laptop';
       } else {
         S.c[k] = smartMerge(cld, l, true);
+        arah = '🔄 Gabung Dua Arah (Laptop ↔ Pusat)';
         if (m.locked) R.push(lbl(k) + ': terkunci, nilai pusat dipertahankan');
         else { const q = await push(k, 1); if (!q.ok) R.push(lbl(k) + ': ' + q.error); }
       }
@@ -2026,7 +2036,7 @@ async function syncAll() {
 
     const diffs = diffKelasSync(k, baseAll[k], S.c[k]);
     if (S.c[k]) CLEAN_SNAP[k] = JSON.parse(JSON.stringify(S.c[k]));
-    if (diffs.length) logs.push({ kelas: lbl(k), items: diffs });
+    if (diffs.length) logs.push({ kelas: lbl(k), arah, items: diffs });
   }
 
   S.cloud.at = new Date().toISOString();
@@ -2422,14 +2432,23 @@ function showAbout() {
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.0.8';
+const APP_VER = '2.0.9';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Peningkatan Log Sinkronisasi dengan penanda arah aliran data (Dari Laptop → Pusat, Dari Pusat → Laptop, atau Gabung Dua Arah) serta rincian nama mata pelajaran, nama siswa yang nilainya diperbarui, dan status perubahan daftar siswa',
+    'Sinkronisasi cerdas biodata siswa berbasis waktu edit terakhir sehingga perbaikan ejaan nama/biodata oleh Wali Kelas tetap aman dan tidak tertimpa',
+    'Pengaturan hak akses Data Siswa: Wali Kelas dapat memperbarui biodata & mengurutkan abjad (A–Z), sedangkan tambah/hapus/impor siswa khusus Administrator',
+    'Perbaikan dialog input Arsip Tahun Ajaran & Kenaikan Kelas Otomatis agar berjalan mulus di aplikasi desktop',
+    'Pengamanan sinkronisasi daftar akun guru agar tidak menimpa akun pusat secara tidak sengaja & penyeragaman format Tempat Lahir (Title Case) serta Nama Orang Tua (KAPITAL) saat Impor Excel'
+  ],
+  '2.0.8': [
     'Laporan rincian perubahan saat Sinkronisasi (Log Sinkronisasi) & fitur Urungkan (Undo) sinkronisasi terakhir',
     'Tampilan nomor kelas menggunakan Angka Romawi berspasi (I, II A, II B, III A, III B, IV, V, VI) pada aplikasi & cetakan Rapor',
     'Pembaruan istilah "RERATA" menjadi "RATA-RATA" pada tabel nilai Rapor',
-    'Penyeragaman otomatis Tempat Lahir huruf kapital di awal kata (Title Case) & Nama Orang Tua/Wali HURUF KAPITAL semua',  ],
+    'Penyeragaman otomatis Tempat Lahir huruf kapital di awal kata (Title Case) & Nama Orang Tua/Wali HURUF KAPITAL semua',
+    'Perbaikan validasi login multi-kelas agar otomatis mengenali huruf besar maupun kecil'
+  ],
   '2.0.7': [
     'Penambahan tombol Urutkan Abjad (A–Z) pada menu Data Siswa & tombol geser urutan manual (▲/▼) khusus Admin'
   ],

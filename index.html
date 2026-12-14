@@ -1399,22 +1399,38 @@ V.tp = () => {
     function kk(f, v) {const k = M().k; (k[S.rs] = k[S.rs] || {})[f] = v; sv(); if (f == 'cat' || f == 'nk' || ['sk', 'iz', 'al'].includes(f)) document.getElementById('pv').innerHTML = rapor(C().siswa.find(x => x.id == S.rs))}
     function cetakSemuaRapor() {const p = document.getElementById('pv'); p.innerHTML = C().siswa.map(rapor).join(''); window.print(); draw()}
     function showPreview(title, html) {
-
-      const o = document.createElement('div'); o.className = 'ov noprint'; o.style.cssText = 'padding:12px;background:rgba(15,23,42,.75);z-index:9999';
-      o.innerHTML = `<div style="background:#fff;width:100%;max-width:1060px;height:94vh;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.35)">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px">
-      <b style="font-size:14px">Pratinjau Cetak: ${esc(title)}</b>
-      <div style="display:flex;gap:8px">
-        <button class="btn" id="pv_print">🖨️ Cetak / Simpan PDF</button>
-        <button class="btn r" id="pv_close">✕ Tutup</button>
-      </div>
-    </div>
-    <iframe id="pv_frame" style="flex:1;width:100%;border:0;background:#94a3b8"></iframe>
-  </div>`;
+      const isSampul = /Sampul/i.test(title);
+      const c = C();
+      const o = document.createElement('div');
+      o.className = 'ov noprint';
+      o.style.cssText = 'padding:12px;background:rgba(15,23,42,.75);z-index:9999';
+      o.innerHTML = '\x3cdiv style="background:#fff;width:100%;max-width:1020px;height:94vh;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.35)">' +
+        '\x3cdiv style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px;flex-wrap:wrap">' +
+          '\x3cb style="font-size:14px">' + esc(title) + '\x3c/b>' +
+          '\x3cdiv style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+            (isSampul ? '\x3cinput id="pv_tgl_sampul" value="' + esc(c.tglSampul || c.tgl || '') + '" placeholder="Tgl Sampul (mis: Margamulya, 14 Juli 2026)" style="width:265px;padding:6px 10px;border-radius:6px;border:1px solid #64748b;font-size:12.5px;color:#0f172a">' : '') +
+            '\x3cbutton class="btn" id="pv_print">🖨️ Cetak / Simpan PDF\x3c/button>' +
+            '\x3cbutton class="btn r" id="pv_close">✕ Tutup\x3c/button>' +
+          '\x3c/div>' +
+        '\x3c/div>' +
+        '\x3ciframe id="pv_frame" style="flex:1;width:100%;border:0;background:#94a3b8">\x3c/iframe>' +
+      '\x3c/div>';
       document.body.appendChild(o);
+
       const fr = o.querySelector('#pv_frame'), doc = fr.contentWindow.document;
       doc.open(); doc.write(html); doc.close();
-      o.querySelector('#pv_print').onclick = () => {fr.contentWindow.focus(); fr.contentWindow.print()};
+
+      const inpTgl = o.querySelector('#pv_tgl_sampul');
+      if (inpTgl) {
+        inpTgl.oninput = () => {
+          c.tglSampul = inpTgl.value;
+          sv();
+          const ttdEl = doc.querySelector('.ttd-ks');
+          if (ttdEl && ttdEl.firstChild) ttdEl.firstChild.nodeValue = inpTgl.value || 'Margamulya, ....................';
+        };
+      }
+
+      o.querySelector('#pv_print').onclick = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
       o.querySelector('#pv_close').onclick = () => o.remove();
     }
     function previewRapor(semua) {

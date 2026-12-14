@@ -1415,20 +1415,20 @@ V.tp = () => {
       if (!list.length) return msg('Tidak ada data siswa.');
       const css = document.querySelector('style').innerHTML;
       const body = list.map(s => '\x3cdiv class="pg-rp">' + rapor(s) + '\x3c/div>').join('');
-      const html = '\x3c!DOCTYPE html>\x3chtml lang="id">\x3cmeta charset="utf-8">\x3ctitle>Rapor Kelas ' + S.k + S.r + '\x3c/title>\x3cstyle>' + css +
-        '@page{size:A4 portrait;margin:8mm 10mm}' +
+      const html = '\x3c!DOCTYPE html>\x3chtml lang="id">\x3cmeta charset="utf-8">\x3ctitle>Rapor ' + lbl(CK()) + '\x3c/title>\x3cstyle>' + css +
+        '@page{size:A4 portrait;margin:0}' +
         'body{background:#fff;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-        '.pg-rp{page-break-after:always;break-after:page}.pg-rp:last-child{page-break-after:auto;break-after:auto}' +
-        '.rp{width:100%!important;max-width:100%!important;min-height:0!important;padding:0!important;margin:0!important;box-shadow:none!important;font-size:11px!important;break-inside:auto!important;page-break-inside:auto!important}' +
+        '.pg-rp{padding:13mm 10mm 7mm 10mm;box-sizing:border-box;page-break-after:always;break-after:page}.pg-rp:last-child{page-break-after:auto;break-after:auto}' +
+        '.rp{width:100%!important;max-width:100%!important;min-height:0!important;padding:0!important;margin:0!important;box-shadow:none!important;border:none!important}' +
         '.sp{display:none!important}' +
         '.rp h3{font-size:14px!important;margin:4px 0 6px!important}' +
-        '.rp .nb td{padding:1px 3px!important;font-size:11px!important}' +
-        '.rp .tb th{padding:4px 5px!important;font-size:11px!important}' +
-        '.rp .tb td{height:24px!important;padding:3px 5px!important;font-size:11px!important}' +
-        '.rp .tb td.j{font-size:10px!important;line-height:1.25!important}' +
+        '.rp .nb td{padding:1.5px 4px!important;font-size:11px!important}' +
+        '.rp .tb th{padding:5px 6px!important;font-size:11px!important}' +
+        '.rp .tb td{height:26px!important;padding:3.5px 6px!important;font-size:11px!important}' +
+        '.rp .tb td.j{font-size:10.3px!important;line-height:1.28!important}' +
         '.rp table tr{break-inside:avoid;page-break-inside:avoid}' +
-        '.rp-p2{page-break-before:always!important;break-before:page!important;padding-top:2mm!important}' +
-        '@media screen{body{background:#94a3b8;padding:16px 0}.pg-rp{background:#fff;width:210mm;min-height:297mm;margin:0 auto 16px;padding:8mm 10mm;box-sizing:border-box;box-shadow:0 4px 16px rgba(0,0,0,.25)}.rp-p2{border-top:2px dashed #94a3b8;margin-top:16px;padding-top:14px}}' +
+        '.rp-p2{page-break-before:always!important;break-before:page!important;padding-top:13mm!important}' +
+        '@media screen{body{background:#94a3b8;padding:16px 0}.pg-rp{background:#fff;width:210mm;min-height:297mm;margin:0 auto 18px;padding:7mm 10mm;box-shadow:0 4px 16px rgba(0,0,0,.25)}}' +
         '\x3c/style>\x3cbody>' + body + '\x3c/body>\x3c/html>';
       showPreview(semua ? 'Rapor Semua Siswa (' + lbl(CK()) + ')' : 'Rapor - ' + list[0].nama, html);
     }
@@ -2459,6 +2459,7 @@ const APP_VER = '2.1.0';
 const CHANGELOG = {
   [APP_VER]: [
     'Perbaikan penting sinkronisasi Wali Kelas agar seluruh siswa dari server pusat tetap terjaga utuh meskipun daftar siswa lokal pada perangkat guru belum diperbarui',
+    'Penyempurnaan tata letak cetak Rapor ukuran kertas A4: proporsi tabel penuh atas-bawah, jarak atas simetris 13 mm pada halaman 1 maupun halaman 2, serta penghapusan otomatis header/footer bawaan browser saat mencetak',
     'Peningkatan fitur Unduh Format Excel pada Data Siswa agar otomatis mengekspor daftar siswa yang sudah ada beserta format teks NISN/Tanggal Lahir sehingga impor biodata 100% akurat'
   ],
   '2.0.9': [

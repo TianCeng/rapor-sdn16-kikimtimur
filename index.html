@@ -1433,66 +1433,147 @@ V.tp = () => {
       showPreview(semua ? 'Rapor Semua Siswa (' + lbl(CK()) + ')' : 'Rapor - ' + list[0].nama, html);
     }
 
-    function printPiagam() {
-      const c = C(), sc = S.sch, ku = S.ku || {};
-      const top3 = rk().filter(x => x.rk && x.rk <= 3).sort((a, b) => a.rk - b.rk).map(x => ({rk: x.rk, j: x.j, avg: x.avg, s: c.siswa.find(y => y.id == x.id)})).filter(x => x.s);
-      if (!top3.length) return msg('Belum ada data peringkat 3 besar (lengkapi seluruh nilai mapel terlebih dahulu).');
-      const logoPemda = sc.logo || '', logoTut = sc.logoTut || ku.logo2 || '';
-      const medali = (r) => {
-        const c1 = r == 1 ? '#f59e0b' : r == 2 ? '#94a3b8' : '#d97706';
-        const c2 = r == 1 ? '#b45309' : r == 2 ? '#475569' : '#78350f';
-        const c3 = r == 1 ? '#fef3c7' : r == 2 ? '#f1f5f9' : '#ffedd5';
-        return `\x3csvg width="62" height="62" viewBox="0 0 64 64" style="display:block;margin:0 auto">\x3cpolygon points="22,4 30,24 18,24" fill="#1e40af"/>\x3cpolygon points="42,4 34,24 46,24" fill="#dc2626"/>\x3ccircle cx="32" cy="40" r="19" fill="${c1}" stroke="${c2}" stroke-width="3"/>\x3ccircle cx="32" cy="40" r="14" fill="${c3}" stroke="${c2}" stroke-width="1.5"/>\x3ctext x="32" y="46" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="18" fill="${c2}">${r}\x3c/text>\x3c/svg>`;
-      };
-      const pages = top3.map(t => {
-        const rom = ['', 'I (SATU)', 'II (DUA)', 'III (TIGA)'][t.rk] || t.rk;
-        return `\x3cdiv class="pg-pgm"><div class="bd-out"><div class="bd-in">
-      <div class="hd-pgm">
-        ${logoPemda ? `<img src="${logoPemda}" class="lg-pgm">` : '<div class="lg-sp"></div>'}
-        <div class="kop-pgm">
-          <div class="k1">${esc(sc.pemda || 'PEMERINTAH KABUPATEN LAHAT')}</div>
-          <div class="k1">${esc(sc.dinas || 'DINAS PENDIDIKAN DAN KEBUDAYAAN')}</div>
-          <div class="k2">${esc(sc.nama || 'SD NEGERI 16 KIKIM TIMUR')}</div>
-          <div class="k3">${esc(sc.alamat || 'Jl. Trans Bumi Lampung Ds. Marga Mulya Kec. Kikim Timur Kab. Lahat')}</div>
-          <div class="k4">${esc(sc.provinsi || 'PROVINSI SUMATERA SELATAN')}</div>
-        </div>
-        ${logoTut ? `<img src="${logoTut}" class="lg-pgm">` : '<div class="lg-sp"></div>'}
-      </div>
-      <div class="ttl-wrap">
-        <div class="ttl-main">PIAGAM PENGHARGAAN</div>
-        <div class="ttl-sub">Nomor : 421.2 / &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / SDN.16.KT / ${new Date().getFullYear()}</div>
-      </div>
-      <div class="body-pgm">
-        <p class="p-intro">Diberikan dengan bangga kepada :</p>
-        <div class="nm-box">${esc(t.s.nama)}</div>
-        <div class="nis-txt">NISN / NIS : ${esc(t.s.nisn || '-')} / ${esc(t.s.nis || '-')} &nbsp;•&nbsp; Kelas : ${toRomawi(CK())}</div>
-        <div class="win-row">
-          ${medali(t.rk)}
-          <div>
-            <div class="win-lbl">ATAS PRESTASINYA MERAIH</div>
-            <div class="win-rk">PERINGKAT ${rom}</div>
-            <div class="win-desc">Pada Evaluasi Hasil Belajar Semester ${c.sem} (${c.sem == 1 ? 'Ganjil' : 'Genap'}) Tahun Pelajaran ${esc(c.ta)}<br>dengan Jumlah Nilai <b>${fmt(t.j)}</b> dan Rata-rata <b>${fmt(t.avg)}</b></div>
+function printPiagam() {
+  const c = C();
+  const top3 = c.siswa.map(s => {
+    const vals = c.mapel.map(m => akhir(s.id, m)).filter(v => v !== null);
+    const full = vals.length === c.mapel.length && vals.length > 0;
+    const tot = vals.reduce((a, b) => a + b, 0);
+    return { s, tot, av: vals.length ? tot / vals.length : 0, full };
+  }).filter(x => x.full).sort((a, b) => b.tot - a.tot).slice(0, 3).map((x, i) => ({ ...x, rk: i + 1 }));
+  if (!top3.length) return msg('Belum ada data peringkat 1–3. Pastikan seluruh nilai mapel siswa sudah terisi lengkap.');
+  const sc = S.sch, semTxt = c.sem == 1 ? '1 (Ganjil)' : '2 (Genap)', rkNm = ['', 'PERINGKAT I (SATU)', 'PERINGKAT II (DUA)', 'PERINGKAT III (TIGA)'];
+  const medTheme = [
+    null,
+    { bg: 'linear-gradient(135deg,#fffbeb,#fde68a)', bd: '#b45309', tx: '#78350f', rib: '#dc2626', coin: '#f59e0b' },
+    { bg: 'linear-gradient(135deg,#f8fafc,#e2e8f0)', bd: '#475569', tx: '#1e293b', rib: '#1d4ed8', coin: '#94a3b8' },
+    { bg: 'linear-gradient(135deg,#fff7ed,#fed7aa)', bd: '#c2410c', tx: '#7c2d12', rib: '#047857', coin: '#d97706' }
+  ];
+  const cornerSvg = `<svg viewBox="0 0 80 80" width="72" height="72" fill="none"><path d="M4 76V18C4 10.268 10.268 4 18 4H76" stroke="#92400e" stroke-width="2.8"/><path d="M11 76V22C11 15.925 15.925 11 22 11H76" stroke="#d97706" stroke-width="1.4"/><circle cx="18" cy="18" r="5" fill="#d97706"/><path d="M18 6C22 12 28 14 34 11M6 18C12 22 14 28 11 34" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/><circle cx="38" cy="11" r="2.5" fill="#92400e"/><circle cx="11" cy="38" r="2.5" fill="#92400e"/></svg>`;
+  const logoTut = sc.logoTutWuri || sc.tutWuri || sc.tutwuri || sc.logo2 || Object.values(sc).find((v, i) => typeof v === 'string' && v.startsWith('data:image') && v !== sc.logo && v !== sc.ttdKs) || '';
+  const logoKanan = logoTut ? `<img src="${logoTut}" class="lg-side">` : '<div class="lg-side"></div>';
+  const wmHtml = logoTut ? `<img class="wm" src="${logoTut}" alt="">` : '';
+
+  const pages = top3.map(t => {
+    const th = medTheme[t.rk] || medTheme[1];
+    return `
+    <div class="pg-wrap">
+      <div class="pg-outer">
+        <div class="pg-inner">
+          <div class="crn tl">${cornerSvg}</div>
+          <div class="crn tr">${cornerSvg}</div>
+          <div class="crn bl">${cornerSvg}</div>
+          <div class="crn br">${cornerSvg}</div>
+          ${wmHtml}
+
+          <div class="kop-pg">
+            ${sc.logo ? `<img src="${sc.logo}" class="lg-side">` : '<div class="lg-side"></div>'}
+            <div class="kop-mid">
+              <div class="pemda">${esc(sc.pemda || 'PEMERINTAH KABUPATEN LAHAT')}</div>
+              <div class="dinas">${esc(sc.dinas || 'DINAS PENDIDIKAN DAN KEBUDAYAAN')}</div>
+              <div class="sek">${esc(sc.nama || 'SDN 16 KIKIM TIMUR')}</div>
+              <div class="almt">${esc(sc.alamat || 'Jl. Trans Bumi Lampung Desa Marga Mulya Kec. Kikim Timur Kab. Lahat')}</div>
+            </div>
+            ${logoKanan}
+          </div>
+
+          <div class="title-block">
+            <div class="title-pg">PIAGAM PENGHARGAAN</div>
+            <div class="gold-div"><span>✦</span></div>
+            <div class="no-pg">Nomor : 421.2 / &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / SDN16KT / DIKBUD / ${new Date().getFullYear()}</div>
+          </div>
+
+          <div class="body-pg">
+            <div class="intro-txt">Diberikan dengan bangga kepada :</div>
+            <div class="nama-pg">${esc(t.s.nama)}</div>
+            <div class="nis-txt">NISN / NIS : <b>${esc(t.s.nisn || '-')}</b> / <b>${esc(t.s.nis || '-')}</b> &nbsp;•&nbsp; Kelas : <b>${toRomawi(CK())}</b></div>
+
+            <div class="medal-badge" style="background:${th.bg};border-color:${th.bd}">
+              <svg width="44" height="52" viewBox="0 0 36 44">
+                <polygon points="8,0 16,0 13,18 6,18" fill="${th.rib}"/>
+                <polygon points="20,0 28,0 30,18 23,18" fill="${th.rib}"/>
+                <circle cx="18" cy="28" r="13" fill="${th.coin}" stroke="${th.bd}" stroke-width="2"/>
+                <circle cx="18" cy="28" r="9.5" fill="none" stroke="#fffbeb" stroke-width="1" stroke-dasharray="2 1.5"/>
+                <text x="18" y="33" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">${t.rk}</text>
+              </svg>
+              <div class="medal-text">
+                <div class="sub-rank">ATAS PRESTASINYA MERAIH</div>
+                <div class="rank-big" style="color:${th.tx}">${rkNm[t.rk]}</div>
+              </div>
+            </div>
+
+            <div class="eval-txt">
+              Pada Evaluasi Hasil Belajar Semester <b>${semTxt}</b> Tahun Pelajaran <b>${esc(c.ta)}</b><br>
+              dengan Jumlah Nilai <b>${fmt(t.tot)}</b> dan Rata-rata <b>${fmt(t.av)}</b>
+            </div>
+            <div class="wish-txt">Semoga prestasi ini menjadi motivasi untuk terus belajar, berkarya, dan berakhlak mulia.</div>
+          </div>
+
+          <div class="ttd-pg">
+            <div class="ttd-box">
+              Mengetahui,<br>Kepala Sekolah
+              <div class="ttd-sp">${sc.ttdKs ? `<img src="${sc.ttdKs}" class="ttd-img">` : ''}</div>
+              <u><b>${esc(sc.kepsek || '..................................................')}</b></u><br>
+              NIP. ${esc(sc.nip || '-')}
+            </div>
+            <div class="ttd-box">
+              ${esc(c.tgl || 'Marga Mulya, ..............................')}<br>Wali Kelas ${toRomawi(CK())}
+              <div class="ttd-sp">${c.ttdWali ? `<img src="${c.ttdWali}" class="ttd-img">` : ''}</div>
+              <u><b>${esc(c.wali || '..................................................')}</b></u><br>
+              NIP. ${esc(c.nip || '-')}
+            </div>
           </div>
         </div>
-        <p class="p-close">Semoga prestasi ini menjadi motivasi untuk terus belajar, berkarya, dan berakhlak mulia.</p>
       </div>
-      <div class="ft-pgm">
-        <div class="ttd-box">
-          Mengetahui,<br>Kepala Sekolah
-          <div class="ttd-sp">${ku.cap ? `<img class="cap-img" src="${ku.cap}">` : ''}${ku.ttd ? `<img class="ttd-img" src="${ku.ttd}">` : ''}</div>
-          <u><b>${esc(sc.kepsek || '........................................')}</b></u><br>NIP. ${esc(sc.nip || '-')}
-        </div>
-        <div class="ttd-box">
-          ${esc(c.tgl || 'Margamulya, ..............................')}<br>Wali Kelas ${toRomawi(CK())}
-          <div class="ttd-sp"></div>
-          <u><b>${esc(c.wali || '........................................')}</b></u><br>NIP. ${esc(c.nip || '-')}
-        </div>
-      </div>
-    </div></div></div>`;
-      }).join('');
-      const html = '\x3c!DOCTYPE html>\x3chtml lang="id">\x3cmeta charset="utf-8">\x3ctitle>Piagam 3 Besar Kelas ' + S.k + S.r + '\x3c/title>\x3cstyle>@page{size:A4 landscape;margin:0}body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#1e293b;background:#fff}.pg-pgm{width:297mm;height:210mm;box-sizing:border-box;padding:10mm;page-break-after:always;break-after:page;background:#fff}.pg-pgm:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#64748b;padding:16px 0}.pg-pgm{margin:0 auto 18px;box-shadow:0 8px 24px rgba(0,0,0,.35)}}.bd-out{height:100%;box-sizing:border-box;border:4px solid #1e3a8a;padding:4px;background:linear-gradient(135deg,#fffbeb 0%,#ffffff 35%,#eff6ff 100%)}.bd-in{height:100%;box-sizing:border-box;border:2px solid #d97706;padding:8mm 14mm 10mm;display:flex;flex-direction:column;justify-content:space-between;position:relative}.hd-pgm{display:flex;align-items:center;justify-content:center;gap:16px;border-bottom:4px double #000;padding:0 14mm 7px}.lg-pgm{height:72px;width:auto;object-fit:contain;flex-shrink:0}.lg-sp{width:72px;flex-shrink:0}.kop-pgm{text-align:center;font-family:Arial,Helvetica,sans-serif;color:#000;line-height:1.2}.k1{font-size:15.5px;font-weight:bold;text-transform:uppercase;letter-spacing:.3px}.k2{font-size:21px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;margin:2px 0}.k3{font-size:11.5px;font-style:italic;color:#000}.k4{font-size:12px;font-weight:normal;text-transform:uppercase;color:#000;margin-top:1px}.ttl-wrap{text-align:center;margin-top:2px}.ttl-main{font-size:27px;font-weight:bold;letter-spacing:3px;color:#1e3a8a;text-shadow:1px 1px 0 #fde68a}.ttl-sub{font-family:Arial,sans-serif;font-size:11px;color:#475569;margin-top:2px}.body-pgm{text-align:center}.p-intro{font-size:13.5px;font-style:italic;margin:2px 0 5px}.nm-box{display:inline-block;font-size:23px;font-weight:bold;color:#0f172a;border-bottom:2px solid #d97706;padding:2px 28px 4px;text-transform:uppercase;letter-spacing:.8px}.nis-txt{font-family:Arial,sans-serif;font-size:11px;color:#475569;margin-top:4px}.win-row{display:inline-flex;align-items:center;gap:16px;background:rgba(255,255,255,.88);border:1.5px solid #f59e0b;border-radius:12px;padding:7px 22px;margin:8px auto 5px;box-shadow:0 2px 8px rgba(217,119,6,.12)}.win-lbl{font-family:Arial,sans-serif;font-size:10.5px;font-weight:bold;letter-spacing:1.5px;color:#64748b}.win-rk{font-size:20px;font-weight:bold;color:#b45309;margin:2px 0}.win-desc{font-family:Arial,sans-serif;font-size:11.5px;line-height:1.35;color:#1e293b}.p-close{font-size:12.5px;font-style:italic;margin:4px 0 0;color:#334155}.ft-pgm{display:flex;justify-content:space-between;padding:0 18mm;font-family:Arial,sans-serif;font-size:11.5px;line-height:1.3}.ttd-box{text-align:left;min-width:210px;position:relative}.ttd-sp{height:44px;position:relative}.ttd-img{height:58px;position:absolute;top:-6px;left:12px;z-index:2;mix-blend-mode:multiply}.cap-img{height:68px;position:absolute;top:-12px;left:-22px;z-index:1;opacity:.85;mix-blend-mode:multiply}\x3c/style>\x3cbody>' + pages + '\x3c/body>\x3c/html>';
-      showPreview('Piagam 3 Besar ' + lbl(CK()), html);
-    }
+    </div>`;
+  }).join('');
+
+  const html = '\x3c!DOCTYPE html>\x3chtml lang="id">\x3cmeta charset="utf-8">\x3ctitle>Piagam 3 Besar ' + lbl(CK()) + '\x3c/title>\x3cstyle>' +
+    '@page{size:A4 landscape;margin:0}' +
+    '*{box-sizing:border-box}' +
+    'body{font-family:"Times New Roman",Georgia,serif;margin:0;padding:0;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.pg-wrap{width:297mm;height:210mm;padding:6.5mm;page-break-after:always;break-after:page;background:#fff}' +
+    '.pg-wrap:last-child{page-break-after:auto;break-after:auto}' +
+    '.pg-outer{width:100%;height:100%;border:5px solid #92400e;padding:4px;background:linear-gradient(180deg,#fffef9 0%,#fef9e7 100%)}' +
+    '.pg-inner{position:relative;width:100%;height:100%;border:1.8px solid #d97706;padding:8mm 16mm 8mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}' +
+    '.crn{position:absolute;width:72px;height:72px;pointer-events:none;z-index:2}' +
+    '.crn.tl{top:4px;left:4px}' +
+    '.crn.tr{top:4px;right:4px;transform:scaleX(-1)}' +
+    '.crn.bl{bottom:4px;left:4px;transform:scaleY(-1)}' +
+    '.crn.br{bottom:4px;right:4px;transform:scale(-1,-1)}' +
+    '.wm{position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);width:270px;height:auto;opacity:.075;pointer-events:none;z-index:0}' +
+    '.wm-svg{position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);opacity:.075;pointer-events:none;z-index:0}' +
+    '.kop-pg,.title-block,.body-pg,.ttd-pg{position:relative;z-index:1}' +
+    '.kop-pg{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:3.5px double #78350f;padding:0 22px 8px}' +
+    '.lg-side{height:74px;width:74px;object-fit:contain;flex-shrink:0}' +
+    '.kop-mid{flex:1;text-align:center;font-family:Arial,sans-serif;line-height:1.25}' +
+    '.kop-mid .pemda{font-size:15px;font-weight:bold;letter-spacing:.5px;color:#0f172a}' +
+    '.kop-mid .dinas{font-size:15px;font-weight:bold;letter-spacing:.5px;color:#0f172a}' +
+    '.kop-mid .sek{font-size:21px;font-weight:900;color:#1e3a8a;margin:1px 0;letter-spacing:.8px}' +
+    '.kop-mid .almt{font-size:12px;font-style:italic;font-weight:600;color:#334155}' +
+    '.title-block{text-align:center}' +
+    '.title-pg{font-size:41px;font-weight:bold;letter-spacing:5px;color:#1e3a8a;text-shadow:0 1px 0 rgba(217,119,6,.3);line-height:1.05}' +
+    '.gold-div{display:flex;align-items:center;justify-content:center;gap:12px;width:440px;margin:3px auto 2px;color:#b45309;font-size:14px}' +
+    '.gold-div::before,.gold-div::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#d97706,transparent)}' +
+    '.no-pg{font-family:Arial,sans-serif;font-size:13px;font-weight:600;color:#334155;letter-spacing:.4px}' +
+    '.body-pg{text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}' +
+    '.intro-txt{font-size:16.5px;font-style:italic;font-weight:600;color:#1e293b}' +
+    '.nama-pg{font-size:32px;font-weight:bold;letter-spacing:1.5px;color:#0f172a;border-bottom:2.5px solid #d97706;padding:0 38px 3px;line-height:1.12}' +
+    '.nis-txt{font-family:Arial,sans-serif;font-size:13px;color:#334155}' +
+    '.medal-badge{display:inline-flex;align-items:center;gap:16px;border:2.5px solid #b45309;border-radius:14px;padding:8px 32px;margin:3px 0;box-shadow:0 3px 10px rgba(180,83,9,.16)}' +
+    '.medal-text{text-align:left}' +
+    '.sub-rank{font-family:Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:1.6px;color:#475569}' +
+    '.rank-big{font-size:25px;font-weight:bold;letter-spacing:1.2px;line-height:1.12}' +
+    '.eval-txt{font-family:Arial,sans-serif;font-size:14px;line-height:1.42;color:#0f172a}' +
+    '.wish-txt{font-size:15.5px;font-style:italic;font-weight:600;color:#1e293b;margin-top:1px}' +
+    '.ttd-pg{display:flex;justify-content:space-between;padding:0 54px;font-family:Arial,sans-serif;font-size:13px;font-weight:600;line-height:1.35;color:#0f172a}' +
+    '.ttd-box{width:320px;text-align:center}' +
+    '.ttd-sp{height:48px;position:relative;display:flex;align-items:center;justify-content:center}' +
+    '.ttd-img{max-height:58px;max-width:190px;object-fit:contain;pointer-events:none}' +
+    '@media screen{body{background:#64748b;padding:18px 0}.pg-wrap{margin:0 auto 20px;box-shadow:0 8px 28px rgba(0,0,0,.35)}}' +
+    '\x3c/style>\x3cbody>' + pages + '\x3c/body>\x3c/html>';
+  showPreview('Piagam 3 Besar ' + lbl(CK()), html);
+}
 
     function printSampul(semua) {
       if (S.k != 1) return; const c = C(), sc = S.sch, ku = S.ku || {}; const list = semua ? c.siswa : [c.siswa.find(x => x.id == S.rs)].filter(Boolean);

@@ -579,6 +579,12 @@
         transform: translateX(250%);
       }
     }
+
+  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+  ::view-transition-old(root){z-index:1}
+  ::view-transition-new(root){z-index:9999}
+
+
   </style>
   <style id="skin">
     body {
@@ -2825,7 +2831,7 @@ $('sb').innerHTML=`${a?`<select onchange="const p=parseKey(this.value);S.k=p.k;S
 function applyLock(){if(!(S.lk[CK()]&&S.lk[CK()].on)||['rekap','allsiswa','akun'].includes(S.v))return;
 const OK=/^\s*(S\.(mp|rs|sd|ag|k|r|v)\s*=|S\.sch\.|setLogo|go\(|window\.print|previewRapor|printSampul|printLeger|all\(\)|exp\(|dlLeger|backup\(|tpl\(|C\(\)\.sem\s*=)/;
 document.querySelectorAll('#mn input,#mn select,#mn textarea,#mn button').forEach(e=>{if(e.hasAttribute('data-keep'))return;const h=e.getAttribute('onclick')||e.getAttribute('oninput')||e.getAttribute('onchange')||'';if(h&&!OK.test(h))e.disabled=true})}
-function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('raporTheme',t)}
+function applyTheme(t){const run=()=>{document.documentElement.setAttribute('data-theme',t);localStorage.setItem('raporTheme',t)};if(!document.startViewTransition)return run();const tr=document.startViewTransition(run);tr.ready.then(()=>{document.documentElement.animate({opacity:[1,0],filter:['blur(0px)','blur(6px)']},{duration:750,easing:'ease-in-out',pseudoElement:'::view-transition-old(root)'});document.documentElement.animate({opacity:[0,1],filter:['blur(6px)','blur(0px)']},{duration:950,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})})}
 (function(){const t=localStorage.getItem('raporTheme');if(t)document.documentElement.setAttribute('data-theme',t)})();
 function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');applyTheme(cur=='dark'?'light':'dark');if(A)postDraw()}
 function themeBtn(){const dk=(document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))=='dark';

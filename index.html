@@ -1830,7 +1830,7 @@ function smartMerge(cloud,local,preferAdmin){
     if(local.ekskul&&local.ekskul.length)res.ekskul=local.ekskul;
     const cMap=new Map((res.siswa||[]).map(s=>[s.id,s])),cNisnMap=new Map((res.siswa||[]).map(s=>[(s.nisn||s.nama.toLowerCase().trim()),s]));
     if(res.siswa&&res.siswa.length&&(local.siswa||[]).length){
-      const updatedMap=new Map();
+    const updatedMap=new Map((res.siswa||[]).map(cs=>[cs.id,Object.assign({},cs)]));
       (local.siswa||[]).forEach(ls=>{
         const cs=cMap.get(ls.id)||cNisnMap.get(ls.nisn||ls.nama.toLowerCase().trim());
         if(cs){
@@ -2454,10 +2454,14 @@ function showAbout() {
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.0.9';
+const APP_VER = '2.1.0';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Perbaikan penting sinkronisasi Wali Kelas agar seluruh siswa dari server pusat tetap terjaga utuh meskipun daftar siswa lokal pada perangkat guru belum diperbarui',
+    'Peningkatan fitur Unduh Format Excel pada Data Siswa agar otomatis mengekspor daftar siswa yang sudah ada beserta format teks NISN/Tanggal Lahir sehingga impor biodata 100% akurat'
+  ],
+  '2.0.9': [
     'Peningkatan Log Sinkronisasi dengan penanda arah aliran data (Dari Laptop → Pusat, Dari Pusat → Laptop, atau Gabung Dua Arah) serta rincian nama mata pelajaran, nama siswa yang nilainya diperbarui, dan status perubahan daftar siswa',
     'Sinkronisasi cerdas biodata siswa berbasis waktu edit terakhir sehingga perbaikan ejaan nama/biodata oleh Wali Kelas tetap aman dan tidak tertimpa',
     'Penambahan fitur Cetak Daftar Nilai per Mata Pelajaran & per Kelas (format ringkas lengkap dengan Jumlah, Rata-rata, Nilai Terbesar, dan Terkecil) serta penyederhanaan tombol pada menu Input Nilai',

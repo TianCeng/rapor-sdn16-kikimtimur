@@ -1069,9 +1069,33 @@
     function tpv(n) {return n && n.t ? n.t : (n && n.f !== undefined && n.f !== '' ? [n.f] : [])}
     function akhir(sid, m) {const s = C().siswa.find(x => x.id == sid), n = M().n[sid]?.[m.id]; if (!n) return null; const hasS = n.s !== undefined && n.s !== '' && n.s !== null, hasSts = n.sts !== undefined && n.sts !== '' && n.sts !== null; const T = tpOf(m, s).length, t = tpv(n).filter(v => v !== '' && v !== undefined && v !== null); if (!hasS && !hasSts && !t.length) return null; const bTp = m.bs !== undefined ? m.bf : (m.bf === 50 ? 40 : m.bf), bSts = m.bs !== undefined ? m.bs : (m.bf === 50 ? 30 : 0), bSas = Math.max(0, 100 - bTp - bSts); let sum = 0, w = 0; if (t.length && bTp > 0) {sum += (t.reduce((a, b) => a + b, 0) / t.length) * bTp; w += bTp} if (hasSts && bSts > 0) {sum += Number(n.sts) * bSts; w += bSts} if (hasS && bSas > 0) {sum += Number(n.s) * bSas; w += bSas} return w > 0 ? Math.round((sum / w) * 100) / 100 : null}
     function dflt(s, m) {const a = akhir(s.id, m), t = tpv(M().n[s.id]?.[m.id]); return tpOf(m, s).map((_, i) => {const v = t[i]; return v === undefined || v === '' || v === null ? a >= m.kkm : v >= m.kkm})}
-    function rk() {const c = C(), r = c.siswa.map(s => {const a = c.mapel.map(m => akhir(s.id, m)); const ok = a.length && a.every(x => x !== null); const j = ok ? Math.round(a.reduce((x, y) => x + y, 0) * 100) / 100 : null; return {id: s.id, j, avg: ok ? j / a.length : null}}); const v = r.filter(x => x.j !== null).map(x => x.j); r.forEach(x => x.rk = x.j === null ? null : 1 + v.filter(y => y > x.j).length); return r}
+    function rk() {
+      const c = C(), r = c.siswa.map(s => {
+        const reqM = c.mapel.filter(m => !isBtaSkip(m, s));
+        const a = reqM.map(m => akhir(s.id, m));
+        const ok = a.length && a.every(x => x !== null);
+        const j = ok ? Math.round(a.reduce((x, y) => x + y, 0) * 100) / 100 : null;
+        return { id: s.id, j, avg: ok ? j / a.length : null };
+      });
+      const v = r.filter(x => x.j !== null).map(x => x.j);
+      r.forEach(x => x.rk = x.j === null ? null : 1 + v.filter(y => y > x.j).length);
+      return r;
+    }
     const mname = (m, s) => m.ag ? 'Pendidikan Agama ' + (s?.agama == 'Konghucu' ? 'Khonghucu' : (s?.agama || '')) + ' dan Budi Pekerti' : m.nama;
-    function tpOf(m, s) {const t = m.ag ? tG(C().tpA, s?.agama) : tG(C().tp, m.id); return t.split('\n').map(x => x.trim()).filter(Boolean)}
+    const isBtaMapel = m => m && /\bbta\b|baca\s*tulis\s*al/i.test(m.nama || '');
+    const isBtaSkip = (m, s) => isBtaMapel(m) && C().btaSkipNon && s && s.agama && s.agama !== 'Islam';
+    function tpOf(m, s) {
+  if (m.ag) {
+    const t = tG(C().tpA, s?.agama);
+    return t.split('\n').map(x => x.trim()).filter(Boolean);
+  }
+  if (isBtaMapel(m) && s?.agama && s.agama !== 'Islam') {
+    const tNon = tG(C().tpBtaA || {}, s.agama);
+    if (tNon.trim()) return tNon.split('\n').map(x => x.trim()).filter(Boolean);
+  }
+  const t = tG(C().tp, m.id);
+  return t.split('\n').map(x => x.trim()).filter(Boolean);
+}
     const shortTP = t => String(t).replace(/^\s*(peserta didik|siswa|murid)\s+(mampu|dapat|akan)\s+/i, '').replace(/[.\s]+$/, '');
     const jn = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' dan ' + a[a.length - 1] : (a[0] || '');
     function desc(s, m) {
@@ -1213,15 +1237,23 @@ document.getElementById('mn').innerHTML=V[S.v]();
 if(S.v=='nilai'){const m=c.mapel.find(x=>x.id==S.mp);if(m)c.siswa.forEach(s=>ref(s.id,m))}}
 
 // ================= [BAGIAN A] TP MAPEL, INPUT NILAI, EKSKUL, RAPOR, PIAGAM, SAMPUL =================
-V.tp = () => {
+    V.tp = () => {
       const c = C(), ms = myMapels(c).filter(m => !m.ag); if (!ms.find(m => m.id == S.sd)) S.sd = ms[0]?.id || '';
-      return '\x3cdiv class="card">\x3ch2>TP Mapel Kelas ' + S.k + S.r + ' Semester ' + c.sem + '\x3c/h2>\x3cp class="note">TP sudah terisi otomatis (disusun dari CP BSKAP 046/H/KR/2025). Ubah sesuai ATP sekolah.\x3c/p>\x3cdiv class="row">\x3cselect onchange="S.sd=this.value;draw()">' + ms.map(m => '\x3coption value="' + m.id + '"' + (m.id == S.sd ? ' selected' : '') + '>' + esc(m.nama) + '\x3c/option>').join('') + '\x3c/select>\x3c/div>' + (S.sd ? '\x3cp class="note">Tulis satu Tujuan Pembelajaran per baris. Setiap TP mendapat kolom nilai sendiri di Input Nilai dan dipakai untuk deskripsi rapor. Jangan mengubah urutan TP setelah nilai diisi.\x3c/p>\x3ctextarea oninput="tS(C().tp,S.sd,this.value);sv()">' + esc(tG(c.tp, S.sd)) + '\x3c/textarea>' : '\x3cp>Belum ada mapel.\x3c/p>') + '\x3c/div>'
+      const curM = ms.find(m => m.id == S.sd), isBta = isBtaMapel(curM);
+      if (isBta && !AG.includes(S.btaAg)) S.btaAg = 'Islam';
+      const curTxt = (isBta && S.btaAg !== 'Islam') ? tG(c.tpBtaA || {}, S.btaAg) : tG(c.tp, S.sd);
+      const onIn = (isBta && S.btaAg !== 'Islam')
+        ? `C().tpBtaA=C().tpBtaA||{};tS(C().tpBtaA,'${S.btaAg}',this.value);sv()`
+        : `tS(C().tp,S.sd,this.value);sv()`;
+      return '\x3cdiv class="card">\x3ch2>TP Mapel Kelas ' + S.k + S.r + ' Semester ' + c.sem + '\x3c/h2>\x3cp class="note">TP sudah terisi otomatis (disusun dari CP BSKAP 046/H/KR/2025). Ubah sesuai ATP sekolah.\x3c/p>\x3cdiv class="row">\x3cselect onchange="S.sd=this.value;draw()">' + ms.map(m => '\x3coption value="' + m.id + '"' + (m.id == S.sd ? ' selected' : '') + '>' + esc(m.nama) + '\x3c/option>').join('') + '\x3c/select>\x3c/div>' +
+        (isBta ? '\x3cdiv style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:10px 12px;margin-bottom:10px">\x3clabel style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;margin-bottom:8px">\x3cinput type="checkbox" ' + (c.btaSkipNon ? 'checked' : '') + ' onchange="C().btaSkipNon=this.checked?1:0;sv();draw()"> Bebaskan siswa Non-Muslim dari BTA (tampilkan tanda "-" di rapor)\x3c/label>\x3cdiv class="row" style="margin:0">' + AG.map(a => '\x3cbutton class="btn ' + (a == S.btaAg ? '' : 'g') + '" style="padding:5px 11px;font-size:12.5px" onclick="S.btaAg=\'' + a + '\';draw()">' + a + '\x3c/button>').join('') + '\x3c/div>\x3cp class="note" style="margin:6px 0 0">Isi TP BTA khusus untuk agama <b>' + esc(S.btaAg) + '</b>. Jika TP agama non-muslim dikosongkan, otomatis mengikuti TP Islam.\x3c/p>\x3c/div>' : '') +
+        (S.sd ? '\x3cp class="note">Tulis satu Tujuan Pembelajaran per baris. Setiap TP mendapat kolom nilai sendiri di Input Nilai dan dipakai untuk deskripsi rapor.\x3c/p>\x3ctextarea oninput="' + onIn + '">' + esc(curTxt) + '\x3c/textarea>' : '\x3cp>Belum ada mapel.\x3c/p>') + '\x3c/div>';
     };
     V.tpa = () => {const c = C(); return '\x3cdiv class="card">\x3ch2>TP Agama Semester ' + c.sem + '\x3c/h2>\x3cdiv class="row">' + AG.map(a => '\x3cbutton class="btn ' + (a == S.ag ? '' : 'g') + '" onclick="S.ag=\'' + a + '\';draw()">' + a + '\x3c/button>').join('') + '\x3c/div>\x3cp class="note">TP dipisah per agama. Rapor siswa memakai TP sesuai agamanya. Satu TP per baris, tiap TP punya kolom nilai di Input Nilai.\x3c/p>\x3ctextarea oninput="tS(C().tpA,S.ag,this.value);sv()">' + esc(tG(c.tpA, S.ag)) + '\x3c/textarea>\x3c/div>'};
     V.nilai = () => {
       const c = C(), avM = myMapels(c); if (!avM.find(m => m.id == S.mp)) S.mp = avM[0]?.id || ''; const m = avM.find(x => x.id == S.mp); if (!m) return '\x3cdiv class="card">Belum ada mapel.\x3c/div>';
       const mx = Math.max(0, ...c.siswa.map(s => tpOf(m, s).length)), bTp = m.bs !== undefined ? m.bf : (m.bf === 50 ? 40 : m.bf), bSts = m.bs !== undefined ? m.bs : (m.bf === 50 ? 30 : 0), bSas = Math.max(0, 100 - bTp - bSts);
-      return '\x3cdiv class="card">\x3ch2>Input Nilai Semester ' + c.sem + '\x3c/h2>\x3cdiv class="row">\x3cselect onchange="S.mp=this.value;draw()">' + avM.map(x => '\x3coption value="' + x.id + '"' + (x.id == S.mp ? ' selected' : '') + '>' + esc(x.nama) + '\x3c/option>').join('') + '\x3c/select>\x3cspan class="note">KKM ' + m.kkm + ' • TP ' + bTp + '% • STS ' + bSts + '% • SAS ' + bSas + '%\x3c/span>\x3cbutton class="btn" onclick="printNilaiMapel()">🖨️ Cetak Daftar Nilai\x3c/button>\x3cbutton class="btn r" onclick="delAllN()">Hapus Semua Nilai Mapel Ini\x3c/button>\x3c/div>' + (mx ? '' : '\x3cp class="note">Mapel ini belum punya TP. Isi di menu TP Mapel atau TP Agama.\x3c/p>') + '\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>No\x3c/th>\x3cth>Nama\x3c/th>' + Array.from({length: mx}, (_, i) => '\x3cth>TP ' + (i + 1) + '\x3c/th>').join('') + '\x3cth>STS\x3c/th>\x3cth>SAS\x3c/th>\x3cth>Akhir\x3c/th>\x3cth>Status\x3c/th>\x3c/tr>' + c.siswa.map((s, i) => {const n = M().n[s.id]?.[m.id] || {}, t = tpv(n), T = tpOf(m, s); return '\x3ctr>\x3ctd>' + (i + 1) + '\x3c/td>\x3ctd>' + esc(s.nama) + (m.ag ? ' \x3cspan class="note">(' + s.agama + ')\x3c/span>' : '') + '\x3c/td>' + Array.from({length: mx}, (_, j) => j < T.length ? '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(t[j]) + '" oninput="nin(this,\'' + s.id + '\',' + j + ')" onblur="fx(this)">\x3c/td>' : '\x3ctd>\x3c/td>').join('') + '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.sts) + '" oninput="nin(this,\'' + s.id + '\',\'sts\')" onblur="fx(this)">\x3c/td>\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.s) + '" oninput="nin(this,\'' + s.id + '\',\'s\')" onblur="fx(this)">\x3c/td>\x3ctd id="a' + s.id + '">\x3c/td>\x3ctd id="t' + s.id + '">\x3c/td>\x3c/tr>'}).join('') + '\x3c/table>\x3c/div>\x3cdetails style="margin-top:8px">\x3csummary>Daftar TP\x3c/summary>' + (m.ag ? AG : [null]).map(a => {const T = tpOf(m, {agama: a}); return T.length ? '\x3cp>\x3cb>' + (a || '') + '\x3c/b>\x3c/p>\x3col>' + T.map(x => '\x3cli>' + esc(x) + '\x3c/li>').join('') + '\x3c/ol>' : ''}).join('') + '\x3c/details>\x3c/div>'
+      return '\x3cdiv class="card">\x3ch2>Input Nilai Semester ' + c.sem + '\x3c/h2>\x3cdiv class="row">\x3cselect onchange="S.mp=this.value;draw()">' + avM.map(x => '\x3coption value="' + x.id + '"' + (x.id == S.mp ? ' selected' : '') + '>' + esc(x.nama) + '\x3c/option>').join('') + '\x3c/select>\x3cspan class="note">KKM ' + m.kkm + ' • TP ' + bTp + '% • STS ' + bSts + '% • SAS ' + bSas + '%\x3c/span>\x3cbutton class="btn" onclick="printNilaiMapel()">🖨️ Cetak Daftar Nilai\x3c/button>\x3cbutton class="btn r" onclick="delAllN()">Hapus Semua Nilai Mapel Ini\x3c/button>\x3c/div>' + (mx ? '' : '\x3cp class="note">Mapel ini belum punya TP. Isi di menu TP Mapel atau TP Agama.\x3c/p>') + '\x3cdiv class="tw">\x3ctable>\x3ctr>\x3cth>No\x3c/th>\x3cth>Nama\x3c/th>' + Array.from({length: mx}, (_, i) => '\x3cth>TP ' + (i + 1) + '\x3c/th>').join('') + '\x3cth>STS\x3c/th>\x3cth>SAS\x3c/th>\x3cth>Akhir\x3c/th>\x3cth>Status\x3c/th>\x3c/tr>' + c.siswa.map((s, i) => {const n = M().n[s.id]?.[m.id] || {}, t = tpv(n), T = tpOf(m, s); return '\x3ctr>\x3ctd>' + (i + 1) + '\x3c/td>\x3ctd>' + esc(s.nama) + ((m.ag || isBtaMapel(m)) ? ' \x3cspan class="note">(' + esc(s.agama || '-') + ')\x3c/span>' : '')+ '\x3c/td>' + Array.from({length: mx}, (_, j) => j < T.length ? '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(t[j]) + '" oninput="nin(this,\'' + s.id + '\',' + j + ')" onblur="fx(this)">\x3c/td>' : '\x3ctd>\x3c/td>').join('') + '\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.sts) + '" oninput="nin(this,\'' + s.id + '\',\'sts\')" onblur="fx(this)">\x3c/td>\x3ctd>\x3cinput class="nv" inputmode="decimal" value="' + fmt(n.s) + '" oninput="nin(this,\'' + s.id + '\',\'s\')" onblur="fx(this)">\x3c/td>\x3ctd id="a' + s.id + '">\x3c/td>\x3ctd id="t' + s.id + '">\x3c/td>\x3c/tr>'}).join('') + '\x3c/table>\x3c/div>\x3cdetails style="margin-top:8px">\x3csummary>Daftar TP\x3c/summary>' + (m.ag ? AG : [null]).map(a => {const T = tpOf(m, {agama: a}); return T.length ? '\x3cp>\x3cb>' + (a || '') + '\x3c/b>\x3c/p>\x3col>' + T.map(x => '\x3cli>' + esc(x) + '\x3c/li>').join('') + '\x3c/ol>' : ''}).join('') + '\x3c/details>\x3c/div>'
     };
     function sn(sid, k, v) {const m = C().mapel.find(x => x.id == S.mp); v = pn(v); const n = M().n; n[sid] = n[sid] || {}; const o = n[sid][m.id] = n[sid][m.id] || {}; if (!o.t) o.t = tpv(o).slice(); if (k == 's') o.s = v; else if (k == 'sts') o.sts = v; else o.t[k] = v; sv(); ref(sid, m)}
     function ref(sid, m) {
@@ -1362,7 +1394,11 @@ V.tp = () => {
 
     function rapor(s) {
       const c = C(), k = M().k[s.id] || {}, sc = S.sch, dfFase = S.k <= 2 ? 'A' : S.k <= 4 ? 'B' : 'C', faseVal = c.fase !== undefined ? c.fase : dfFase; let no = 0; const R = rk().find(x => x.id == s.id) || {};
-      const cell = (no, name, m) => {const a = m ? akhir(s.id, m) : null; return '\x3ctr>\x3ctd class="c">' + no + '\x3c/td>\x3ctd>' + esc(name) + '\x3c/td>\x3ctd class="c">' + (a === null ? '' : fmt(a)) + '\x3c/td>\x3ctd class="j">' + (m ? esc(desc(s, m)) : '') + '\x3c/td>\x3c/tr>'};
+      const cell = (no, name, m) => {
+        if (m && isBtaSkip(m, s)) return '\x3ctr>\x3ctd class="c">' + no + '\x3c/td>\x3ctd>' + esc(name) + '\x3c/td>\x3ctd class="c">-\x3c/td>\x3ctd class="j" style="color:#555;font-style:italic">Tidak mengikuti muatan lokal BTA.\x3c/td>\x3c/tr>';
+        const a = m ? akhir(s.id, m) : null;
+        return '\x3ctr>\x3ctd class="c">' + no + '\x3c/td>\x3ctd>' + esc(name) + '\x3c/td>\x3ctd class="c">' + (a === null ? '' : fmt(a)) + '\x3c/td>\x3ctd class="j">' + (m ? esc(desc(s, m)) : '') + '\x3c/td>\x3c/tr>';
+      };
       const reg = c.mapel.filter(m => !m.ml && !m.sp), grp = [['Seni Pilihan', c.mapel.filter(m => m.sp)], ['Muatan Lokal', c.mapel.filter(m => m.ml)]].filter(g => g[1].length);
       let rows = reg.map(m => cell(++no, mname(m, s), m)).join('');
       grp.forEach(g => {rows += cell(++no, g[0], null); g[1].forEach((m, i) => {rows += cell('', String.fromCharCode(97 + i) + '. ' + m.nama, m)})});
@@ -2318,6 +2354,9 @@ function smartMerge(cloud,local,preferAdmin){
     if(local.mapel&&local.mapel.length)res.mapel=local.mapel;
     if(local.tp&&Object.keys(local.tp).length)res.tp=Object.assign({},res.tp,local.tp);
     if(local.tpA&&Object.keys(local.tpA).length)res.tpA=Object.assign({},res.tpA,local.tpA);
+    if(local.tpBtaA&&Object.keys(local.tpBtaA).length)res.tpBtaA=Object.assign({},res.tpBtaA||{},local.tpBtaA);
+    if(local.btaSkipNon!==undefined)res.btaSkipNon=local.btaSkipNon;
+
     if(local.ekskul&&local.ekskul.length)res.ekskul=local.ekskul;
     const cMap=new Map((res.siswa||[]).map(s=>[s.id,s])),cNisnMap=new Map((res.siswa||[]).map(s=>[(s.nisn||s.nama.toLowerCase().trim()),s]));
     if(res.siswa&&res.siswa.length&&(local.siswa||[]).length){
@@ -2945,10 +2984,14 @@ function showAbout() {
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.1.2';
+const APP_VER = '2.1.3';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Penambahan pengaturan TP Muatan Lokal BTA per agama (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu) beserta opsi pembebasan nilai BTA bagi siswa non-muslim (tampil tanda "-" di rapor tanpa memengaruhi perhitungan peringkat)',
+    'Penambahan tombol Cetak Semua Siswa langsung di bilah atas jendela pratinjau Grafik Capaian Belajar dan Sampul Rapor Kelas I'
+  ],
+  '2.1.2': [
     'Fix keterangan Sakit, Ijin, Tanpa Keterangan hilang dan Tanggal Rapor hilang',
     'Penambahan kembali tombol Cetak Sampul Rapor khusus Kelas I pada menu Rapor beserta kotak input Tanggal Sampul langsung di bilah atas jendela pratinjau (update seketika)',
     'Penyempurnaan animasi transisi pergantian tema Dark Mode & Light Mode dengan efek meredup dan menerang lembut (Smooth Blur Crossfade)'

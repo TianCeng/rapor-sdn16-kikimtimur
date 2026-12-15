@@ -1433,7 +1433,7 @@ if(S.v=='nilai'){const m=c.mapel.find(x=>x.id==S.mp);if(m)c.siswa.forEach(s=>ref
       const c = C(); if (!c.siswa.find(s => s.id == S.rs)) S.rs = c.siswa[0]?.id; const s = c.siswa.find(x => x.id == S.rs); if (!s) return '<div class="card">Tambahkan data siswa dahulu.</div>'; const k = M().k[s.id] || {};
       const kf = (l, f) => `<div><label>${l}</label><input type="number" min="0" value="${k[f] || 0}" oninput="kk('${f}',this.value)"></div>`;
       return `<div class="card noprint"><h2>Rapor Semester ${c.sem}</h2><div class="row"><select onchange="S.rs=this.value;draw()">${c.siswa.map(x => `<option value="${x.id}" ${x.id == S.rs ? 'selected' : ''}>${esc(x.nama)}</option>`).join('')}</select>
-        <button class="btn" style="background:#2563eb" onclick="previewRapor(0)">🖨️ Cetak Rapor Siswa</button><button class="btn" style="background:#059669" onclick="previewRapor(1)">📚 Cetak Rapor Seluruh Siswa ${lbl(CK())}</button><button class="btn" style="background:#7c3aed" onclick="previewGrafik(0)">📊 Grafik Capaian Belajar</button>${S.k==1?'<button class="btn" style="background:#d97706" onclick="printSampul()">📘 Cetak Sampul Rapor</button>':''}
+        <button class="btn" style="background:#2563eb" onclick="previewRapor(0)">🖨️ Cetak Rapor</button><button class="btn" style="background:#7c3aed" onclick="previewGrafik(0)">📊 Cetak Grafik</button>${S.k==1?'<button class="btn" style="background:#d97706" onclick="printSampul()">📘 Cetak Sampul</button>':''}${isAdm()?'<button class="btn" style="background:#0f766e" onclick="previewPaket()">📦 Cetak Paket Lengkap</button>':''}
         ${c.sem == 2 ? `<div><label>Keputusan</label><select onchange="kk('nk',this.value)"><option value="">Pilih</option><option value="N" ${k.nk == 'N' ? 'selected' : ''}>Naik / Lulus</option><option value="T" ${k.nk == 'T' ? 'selected' : ''}>Tidak naik</option></select></div>` : ''}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px"><div><label class="note" style="display:block;margin-bottom:4px">Sakit (hari)</label><input type="number" min="0" value="${esc(k.sk ?? '')}" oninput="kk('sk',this.value)" style="width:100%"></div><div><label class="note" style="display:block;margin-bottom:4px">Izin (hari)</label><input type="number" min="0" value="${esc(k.iz ?? '')}" oninput="kk('iz',this.value)" style="width:100%"></div><div><label class="note" style="display:block;margin-bottom:4px">Tanpa Keterangan</label><input type="number" min="0" value="${esc(k.al ?? '')}" oninput="kk('al',this.value)" style="width:100%"></div><div><label class="note" style="display:block;margin-bottom:4px">Tempat, tanggal rapor</label><input value="${esc(c.tgl || '')}" placeholder="Marga Mulya, 19 Desember 2026" oninput="C().tgl=this.value;sv();document.getElementById('pv').innerHTML=rapor(C().siswa.find(x=>x.id==S.rs))" style="width:100%"></div></div><div style="margin-top:10px"><div class="row" style="margin:0 0 6px;justify-content:space-between"><label class="note">Catatan Wali Kelas</label><select style="font-size:12px;padding:4px 8px" onchange="setCatTpl(this.value);this.value=''"><option value="">⚡ Pilih Template Catatan Cepat...</option><option value="AUTO">✨ Otomatis Sesuai Nilai &amp; Peringkat Siswa</option><option value="Prestasi belajarmu sangat membanggakan. Pertahankan semangat belajar, kedisiplinan, dan sikap santun kepada guru serta teman.">🏆 Motivasi Siswa Berprestasi</option><option value="Perkembangan belajarmu sudah baik. Tingkatkan terus ketelitian dan keaktifan bertanya di kelas agar prestasimu semakin meningkat.">👍 Motivasi Perkembangan Baik</option><option value="Teruslah berlatih membaca, menulis, dan berhitung secara rutin di rumah. Bapak/Ibu guru yakin kamu bisa meraih hasil yang lebih baik.">💪 Motivasi Perlu Pendampingan</option></select></div><textarea id="cat_box" style="min-height:70px" oninput="kk('cat',this.value)">${esc(k.cat || '')}</textarea></div>
         <details style="margin-top:10px"><summary>Capaian per mapel: centang TP yang sudah dikuasai, atau ubah deskripsi manual</summary>${c.mapel.filter(m => akhir(s.id, m) !== null).map(m => `<div style="margin-top:8px"><b>${esc(mname(m, s))}</b>${tpOf(m, s).map((x, i) => {const f = k.t?.[m.id] || dflt(s, m); return `<label style="display:block"><input type="checkbox" ${f[i] ? 'checked' : ''} onchange="kt('${m.id}',${i},this.checked)"> ${esc(x)}</label>`}).join('')}<textarea id="d${m.id}" style="min-height:60px" oninput="kd('${m.id}',this.value)">${esc(desc(s, m))}</textarea></div>`).join('')}</details></div><div class="pvw"><div id="pv">${rapor(s)}</div></div>`
@@ -1442,18 +1442,24 @@ if(S.v=='nilai'){const m=c.mapel.find(x=>x.id==S.mp);if(m)c.siswa.forEach(s=>ref
     function cetakSemuaRapor() {const p = document.getElementById('pv'); p.innerHTML = C().siswa.map(rapor).join(''); window.print(); draw()}
     function showPreview(title, html) {
       const isSampul = /Sampul/i.test(title);
-      const isSampul1 = /Sampul & Biodata - /i.test(title);
+      const isSampul1 = /^Sampul & Biodata - /i.test(title);
+      const isSampulAll = /^Sampul & Biodata Semua/i.test(title);
+      const isRapor1 = /^Rapor - /i.test(title);
+      const isRaporAll = /^Rapor Semua Siswa/i.test(title);
+      const hasToggle = isSampul1 || isSampulAll || isRapor1 || isRaporAll;
+      const isAllMode = isSampulAll || isRaporAll;
       const c = C();
+
       const o = document.createElement('div');
       o.className = 'ov noprint';
       o.style.cssText = 'padding:12px;background:rgba(15,23,42,.75);z-index:9999';
       o.innerHTML = '\x3cdiv style="background:#fff;width:100%;max-width:1020px;height:94vh;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.35)">' +
-        '\x3cdiv style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px;flex-wrap:wrap">' +
-          '\x3cb style="font-size:14px">' + esc(title) + '\x3c/b>' +
-          '\x3cdiv style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-            (isSampul ? '\x3cinput id="pv_tgl_sampul" value="' + esc(c.tglSampul || c.tgl || '') + '" placeholder="Tgl Sampul (mis: Margamulya, 14 Juli 2026)" style="width:240px;padding:6px 10px;border-radius:6px;border:1px solid #64748b;font-size:12.5px;color:#0f172a">' : '') +
+        '\x3cdiv style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px">' +
+          '\x3cb style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(title) + '\x3c/b>' +
+          '\x3cdiv style="display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:auto">' +
+            (isSampul ? '\x3cinput id="pv_tgl_sampul" value="' + esc(c.tglSampul || c.tgl || '') + '" placeholder="Tgl Sampul..." style="width:185px;padding:6px 10px;border-radius:6px;border:1px solid #64748b;font-size:12.5px;color:#0f172a">' : '') +
+            (hasToggle ? '\x3cbutton class="btn" style="background:#475569;padding:5px 12px" id="pv_mode">' + (isAllMode ? '👤 1 Siswa Saja' : '📚 Semua Siswa') + '\x3c/button>' : '') +
             '\x3cbutton class="btn" id="pv_print">🖨️ Cetak / Simpan PDF\x3c/button>' +
-            (isSampul1 ? '\x3cbutton class="btn" style="background:#d97706" id="pv_sampul_all">📚 Cetak Semua (' + lbl(CK()) + ')\x3c/button>' : '') +
             '\x3cbutton class="btn r" id="pv_close">✕ Tutup\x3c/button>' +
           '\x3c/div>' +
         '\x3c/div>' +
@@ -1475,8 +1481,16 @@ if(S.v=='nilai'){const m=c.mapel.find(x=>x.id==S.mp);if(m)c.siswa.forEach(s=>ref
         };
       }
 
-      const allBtn = o.querySelector('#pv_sampul_all');
-      if (allBtn) allBtn.onclick = () => { o.remove(); printSampul(1); };
+      const modeBtn = o.querySelector('#pv_mode');
+      if (modeBtn) {
+        modeBtn.onclick = () => {
+          o.remove();
+          if (isRapor1) previewRapor(1);
+          else if (isRaporAll) previewRapor(0);
+          else if (isSampul1) printSampul(1);
+          else if (isSampulAll) printSampul(0);
+        };
+      }
 
       o.querySelector('#pv_print').onclick = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
       o.querySelector('#pv_close').onclick = () => o.remove();
@@ -1505,103 +1519,119 @@ if(S.v=='nilai'){const m=c.mapel.find(x=>x.id==S.mp);if(m)c.siswa.forEach(s=>ref
     }
 
 function previewGrafik(semua) {
-  const c = C(), list = semua ? c.siswa : [c.siswa.find(x => x.id == S.rs)].filter(Boolean);
-  if (!list.length) return msg('Tidak ada data siswa.');
-  const sc = S.sch, dfFase = S.k <= 2 ? 'A' : S.k <= 4 ? 'B' : 'C', faseVal = c.fase !== undefined ? c.fase : dfFase;
-  const singkatMp = nm => {
-    const n = String(nm || '').trim();
-    if (/agama/i.test(n)) return 'PABP';
-    if (/pancasila/i.test(n)) return 'PP';
-    if (/indonesia/i.test(n)) return 'B.Ind';
-    if (/matematika/i.test(n)) return 'MTK';
-    if (/ipas|pengetahuan alam/i.test(n)) return 'IPAS';
-    if (/pjok|jasmani/i.test(n)) return 'PJOK';
-    if (/seni/i.test(n)) return 'S.Rupa';
-    if (/inggris/i.test(n)) return 'B.Ing';
-    if (/daerah/i.test(n)) return 'B.Daerah';
-    if (/\bbta\b/i.test(n)) return 'BTA';
-    return n.length > 9 ? n.slice(0, 8) + '.' : n;
+  const c = C(), list = semua ? c.siswa : [c.siswa.find(x => x.id == S.rs) || c.siswa[0]].filter(Boolean);
+  if (!list.length) return toast('Belum ada data siswa.');
+
+  const shortMp = (nm) => {
+    const t = String(nm || '').trim();
+    if (/agama/i.test(t)) return 'PABP';
+    if (/pancasila/i.test(t)) return 'PP';
+    if (/indonesia/i.test(t)) return 'B.Ind';
+    if (/matematika/i.test(t)) return 'MTK';
+    if (/ipas|ilmu pengetahuan alam/i.test(t)) return 'IPAS';
+    if (/seni rupa/i.test(t)) return 'S.Rupa';
+    if (/seni musik/i.test(t)) return 'S.Musik';
+    if (/seni tari/i.test(t)) return 'S.Tari';
+    if (/jasmani|pjok/i.test(t)) return 'PJOK';
+    if (/inggris/i.test(t)) return 'B.Ing';
+    if (/\bbta\b|baca\s*tulis/i.test(t)) return 'BTA';
+    return t.length > 8 ? t.slice(0, 7) + '.' : t;
   };
 
-  const classAvg = {};
-  c.mapel.forEach(m => {
-    const allV = c.siswa.map(st => akhir(st.id, m)).filter(v => v !== null);
-    classAvg[m.id] = allV.length ? +(allV.reduce((a, b) => a + b, 0) / allV.length).toFixed(1) : 0;
-  });
-
-  const buildSheet = (s, idx) => {
-    const items = c.mapel.map(m => {
+  const rks = rk();
+  const buildSheet = (s) => {
+    const rkObj = rks.find(x => x.id == s.id) || {};
+    const rows = c.mapel.map(m => {
+      const allVals = c.siswa.map(st => akhir(st.id, m)).filter(v => v !== null).map(Number);
+      const avg = allVals.length ? allVals.reduce((a, b) => a + b, 0) / allVals.length : 0;
       const val = akhir(s.id, m);
-      return { full: mname(m, s), lbl: singkatMp(m.ag ? 'Agama' : m.nama), kkm: m.kkm || 75, val: val !== null ? +val : 0, hasVal: val !== null, avg: classAvg[m.id] || 0 };
+      return { nama: shortMp(m.nama), full: m.nama, kkm: m.kkm || 75, val: val !== null ? Number(val) : null, avg };
     });
-    const validItems = items.filter(x => x.hasVal);
-    const rataSiswa = validItems.length ? validItems.reduce((a, b) => a + b.val, 0) / validItems.length : 0;
-    const sorted = [...validItems].sort((a, b) => b.val - a.val);
-    const top2 = sorted.slice(0, 2).map(x => x.full);
-    const low2 = sorted.length > 2 ? sorted.slice(-2).reverse().map(x => x.full) : [];
-    const catOtomatis = validItems.length
-      ? `Capaian paling menonjol pada ${jn(top2)}.${low2.length ? ` Perlu pendampingan lebih pada ${jn(low2)}.` : ''} Rata-rata nilai akhir <b>${fmt(rataSiswa)}</b>.`
-      : 'Belum ada nilai mata pelajaran yang terisi untuk siswa ini.';
+
+    const validRows = rows.filter(r => r.val !== null);
+    const avgSiswa = validRows.length ? (validRows.reduce((a, b) => a + b.val, 0) / validRows.length) : 0;
+    const avgKelas = rows.length ? (rows.reduce((a, b) => a + b.avg, 0) / rows.length) : 0;
+    const tuntasCnt = validRows.filter(r => r.val >= r.kkm).length;
+    const best = [...validRows].sort((a, b) => b.val - a.val)[0];
+    const low = [...validRows].sort((a, b) => a.val - b.val)[0];
     const firstName = esc(String(s.nama || '').split(' ')[0]);
 
-    const bw = 640, bh = 225, padL = 36, padR = 14, padT = 14, padB = 34;
-    const plotW = bw - padL - padR, plotH = bh - padT - padB;
-    const gridLines = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(v => {
+    const W = 560, H = 220, padL = 34, padR = 14, padT = 18, padB = 34;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const n = Math.max(1, rows.length), slotW = plotW / n, barW = Math.min(20, slotW * 0.34);
+    let gridSvg = '';
+    [0, 25, 50, 75, 100].forEach(v => {
       const y = padT + plotH - (v / 100) * plotH;
-      return `<line x1="${padL}" y1="${y}" x2="${bw - padR}" y2="${y}" stroke="${v === 0 ? '#94a3b8' : '#e2e8f0'}" stroke-width="1"/><text x="${padL - 6}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="#475569">${v}</text>`;
-    }).join('');
-    const step = plotW / Math.max(1, items.length);
-    const barW = Math.min(20, step * 0.34);
-    const bars = items.map((it, i) => {
-      const cx = padL + step * i + step / 2;
-      const h1 = (it.val / 100) * plotH, y1 = padT + plotH - h1;
-      const h2 = (it.avg / 100) * plotH, y2 = padT + plotH - h2;
-      const yKkm = padT + plotH - (it.kkm / 100) * plotH;
-      const xStart = cx - barW - 4, xEnd = cx + barW + 4;
-      return `<rect x="${cx - barW - 1.5}" y="${y1}" width="${barW}" height="${h1}" rx="2" fill="#1d4ed8"/>` +
-        `<rect x="${cx + 1.5}" y="${y2}" width="${barW}" height="${h2}" rx="2" fill="#cbd5e1"/>` +
-        `<line x1="${xStart}" y1="${yKkm.toFixed(1)}" x2="${xEnd}" y2="${yKkm.toFixed(1)}" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="3 2"/>` +
-        `<text x="${cx}" y="${bh - 14}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e293b">${esc(it.lbl)}</text>`;
-    }).join('');
-    const barSvg = `<svg viewBox="0 0 ${bw} ${bh}" style="width:100%;height:auto;display:block">${gridLines}${bars}</svg>`;
+      gridSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748b">${v}</text>`;
+    });
 
-    const rw = 290, rh = 250, rcx = rw / 2, rcy = rh / 2 + 4, rad = 82, N = Math.max(3, items.length);
-    const radarWebs = [0.25, 0.5, 0.75, 1].map(lv => {
-      const pts = items.map((_, i) => {
-        const ang = -Math.PI / 2 + (2 * Math.PI * i) / N;
-        return `${(rcx + rad * lv * Math.cos(ang)).toFixed(1)},${(rcy + rad * lv * Math.sin(ang)).toFixed(1)}`;
+    let barsSvg = '', kkmPts = [];
+    rows.forEach((r, i) => {
+      const cx = padL + slotW * i + slotW / 2;
+      const hVal = r.val !== null ? (Math.min(100, Math.max(0, r.val)) / 100) * plotH : 0;
+      const hAvg = (Math.min(100, Math.max(0, r.avg)) / 100) * plotH;
+      const yVal = padT + plotH - hVal;
+      const yAvg = padT + plotH - hAvg;
+      const yKkm = padT + plotH - (Math.min(100, Math.max(0, r.kkm)) / 100) * plotH;
+      kkmPts.push(`${cx},${yKkm}`);
+
+      if (r.val !== null) {
+        barsSvg += `<rect x="${cx - barW - 1}" y="${yVal}" width="${barW}" height="${hVal}" rx="2" fill="#1d4ed8"/>
+          <text x="${cx - barW / 2 - 1}" y="${yVal - 3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e3a8a">${Math.round(r.val)}</text>`;
+      }
+      barsSvg += `<rect x="${cx + 1}" y="${yAvg}" width="${barW}" height="${hAvg}" rx="2" fill="#cbd5e1"/>
+        <text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="9" fill="#334155">${esc(r.nama)}</text>`;
+    });
+    const kkmLine = kkmPts.length > 1 ? `<polyline fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4,3" points="${kkmPts.join(' ')}"/>` : '';
+    const barSvg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${gridSvg}${barsSvg}${kkmLine}</svg>`;
+
+    const rCx = 125, rCy = 115, rMax = 76;
+    let radarGrid = '', radarAxes = '', ptsSiswa = [], ptsKelas = [];
+    [0.25, 0.5, 0.75, 1].forEach(lvl => {
+      const p = rows.map((_, i) => {
+        const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        return `${rCx + Math.cos(ang) * rMax * lvl},${rCy + Math.sin(ang) * rMax * lvl}`;
       }).join(' ');
-      return `<polygon points="${pts}" fill="none" stroke="#e2e8f0" stroke-width="1"/>`;
-    }).join('');
-    const radarAxes = items.map((it, i) => {
-      const ang = -Math.PI / 2 + (2 * Math.PI * i) / N;
-      const x2 = rcx + rad * Math.cos(ang), y2 = rcy + rad * Math.sin(ang);
-      const lx = rcx + (rad + 20) * Math.cos(ang), ly = rcy + (rad + 16) * Math.sin(ang);
-      const anch = Math.cos(ang) > 0.25 ? 'start' : Math.cos(ang) < -0.25 ? 'end' : 'middle';
-      return `<line x1="${rcx}" y1="${rcy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/><text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="${anch}" font-size="8.5" font-weight="600" fill="#334155">${esc(it.lbl)}</text>`;
-    }).join('');
-    const polySiswa = items.map((it, i) => {
-      const ang = -Math.PI / 2 + (2 * Math.PI * i) / N, r = (it.val / 100) * rad;
-      return `${(rcx + r * Math.cos(ang)).toFixed(1)},${(rcy + r * Math.sin(ang)).toFixed(1)}`;
-    }).join(' ');
-    const polyKelas = items.map((it, i) => {
-      const ang = -Math.PI / 2 + (2 * Math.PI * i) / N, r = (it.avg / 100) * rad;
-      return `${(rcx + r * Math.cos(ang)).toFixed(1)},${(rcy + r * Math.sin(ang)).toFixed(1)}`;
-    }).join(' ');
-    const radarSvg = `<svg viewBox="0 0 ${rw} ${rh}" style="width:100%;max-width:280px;height:auto;display:block;margin:0 auto">${radarWebs}${radarAxes}<text x="${rcx}" y="${rcy - rad - 3}" text-anchor="middle" font-size="7.5" fill="#64748b">100</text><polygon points="${polyKelas}" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 2"/><polygon points="${polySiswa}" fill="rgba(37,99,235,0.22)" stroke="#1d4ed8" stroke-width="2"/></svg>`;
+      radarGrid += `<polygon points="${p}" fill="none" stroke="#e2e8f0" stroke-width="1"/>`;
+    });
+    rows.forEach((r, i) => {
+      const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+      const x2 = rCx + Math.cos(ang) * rMax, y2 = rCy + Math.sin(ang) * rMax;
+      const lx = rCx + Math.cos(ang) * (rMax + 15), ly = rCy + Math.sin(ang) * (rMax + 15);
+      radarAxes += `<line x1="${rCx}" y1="${rCy}" x2="${x2}" y2="${y2}" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="${lx}" y="${ly + 3}" text-anchor="middle" font-size="8.5" fill="#334155">${esc(r.nama)}</text>`;
+      const svVal = r.val !== null ? Math.min(100, Math.max(0, r.val)) / 100 : 0;
+      const avVal = Math.min(100, Math.max(0, r.avg)) / 100;
+      ptsSiswa.push(`${rCx + Math.cos(ang) * rMax * svVal},${rCy + Math.sin(ang) * rMax * svVal}`);
+      ptsKelas.push(`${rCx + Math.cos(ang) * rMax * avVal},${rCy + Math.sin(ang) * rMax * avVal}`);
+    });
+    const radarSvg = `<svg viewBox="0 0 250 230" style="width:100%;max-width:240px;height:auto;display:block;margin:0 auto">
+      ${radarGrid}${radarAxes}
+      <polygon points="${ptsKelas.join(' ')}" fill="rgba(148,163,184,0.22)" stroke="#94a3b8" stroke-width="1.3"/>
+      <polygon points="${ptsSiswa.join(' ')}" fill="rgba(29,78,216,0.20)" stroke="#1d4ed8" stroke-width="1.8"/>
+    </svg>`;
 
-    const tblRows = items.map(it => `<tr><td>${esc(it.lbl)}</td><td class="c">${it.kkm}</td><td class="c"><b>${it.hasVal ? Math.round(it.val) : '-'}</b></td><td class="c">${it.avg.toFixed(1).replace('.', ',')}</td></tr>`).join('');
+    const noteTxt = validRows.length
+      ? `Rata-rata nilai ${firstName} sebesar <b>${avgSiswa.toFixed(1).replace('.', ',')}</b> (${avgSiswa >= avgKelas ? 'di atas' : 'mendekati'} rata-rata kelas <b>${avgKelas.toFixed(1).replace('.', ',')}</b>) dengan ketuntasan <b>${tuntasCnt} dari ${validRows.length}</b> mata pelajaran.${best ? ` Capaian tertinggi pada <b>${esc(best.full)}</b> (${Math.round(best.val)}).` : ''}${low && low !== best ? ` Perlu penguatan pada <b>${esc(low.full)}</b> (${Math.round(low.val)}).` : ''}`
+      : 'Belum ada nilai akhir yang diinput untuk siswa ini.';
 
-    return `
-    <div id="grafik_sheet_${idx}" class="g-page">
-      <div class="g-title">GRAFIK CAPAIAN BELAJAR</div>
-      <table class="g-id">
-        <tr><td class="l1">Nama Sekolah</td><td class="v1">: ${esc(sc.nama)}</td><td class="l2">Kelas</td><td class="v2">: ${toRomawi(CK())}</td></tr>
-        <tr><td class="l1">Nama Siswa</td><td class="v1">: <b>${esc(s.nama)}</b></td><td class="l2">Semester</td><td class="v2">: ${c.sem} (${c.sem == 1 ? 'Ganjil' : 'Genap'})</td></tr>
-        <tr><td class="l1">NISN / NIS</td><td class="v1">: ${esc(s.nisn || '-')} / ${esc(s.nis || '-')}</td><td class="l2">Fase</td><td class="v2">: ${esc(faseVal)}</td></tr>
-        <tr><td class="l1">Tempat, Tgl Lahir</td><td class="v1">: ${esc([s.tl, fmtD(s.tgl)].filter(Boolean).join(', ') || '-')}</td><td class="l2">Tahun Ajaran</td><td class="v2">: ${esc(c.ta)}</td></tr>
-      </table>
-      <div class="g-sep"></div>
+    return `<div class="g-page">
+      <div class="g-hd">
+        <div class="g-ttl">GRAFIK CAPAIAN BELAJAR</div>
+        <table class="g-bio">
+          <tr><td style="width:15%">Nama Sekolah</td><td style="width:45%">: ${esc(S.sch.nama || '-')}</td><td style="width:14%">Kelas</td><td style="width:26%">: ${esc(lbl(CK()))}</td></tr>
+          <tr><td>Nama Siswa</td><td>: ${esc(s.nama)}</td><td>Semester</td><td>: ${c.sem == 1 ? '1 (Ganjil)' : '2 (Genap)'}</td></tr>
+          <tr><td>NISN / NIS</td><td>: ${esc((s.nisn || '-') + ' / ' + (s.nis || '-'))}</td><td>Tahun Ajaran</td><td>: ${esc(S.sch.ta || '-')}</td></tr>
+        </table>
+      </div>
+
+      <div class="g-kpi">
+        <div class="g-kcard"><span>Rata-rata Siswa</span><b>${validRows.length ? avgSiswa.toFixed(1).replace('.', ',') : '-'}</b></div>
+        <div class="g-kcard"><span>Rata-rata Kelas</span><b>${rows.length ? avgKelas.toFixed(1).replace('.', ',') : '-'}</b></div>
+        <div class="g-kcard"><span>Ketuntasan KKM</span><b>${tuntasCnt} / ${validRows.length} Mapel</b></div>
+        <div class="g-kcard"><span>Peringkat Kelas</span><b>${rkObj.rk ? rkObj.rk + ' dari ' + c.siswa.length : '-'}</b></div>
+      </div>
 
       <div class="g-box">
         <div class="g-box-hd">Nilai akhir dibanding rata-rata kelas</div>
@@ -1617,63 +1647,55 @@ function previewGrafik(semua) {
         <div class="g-box">
           <div class="g-box-hd">Profil capaian</div>
           ${radarSvg}
-          <div class="g-leg" style="margin-top:2px">
-            <span><i style="background:rgba(37,99,235,.25);border:1.5px solid #1d4ed8"></i> ${firstName}</span>
-            <span><i style="background:rgba(148,163,184,.15);border:1.5px dashed #94a3b8"></i> Rata-rata kelas</span>
-          </div>
         </div>
         <div class="g-box">
           <div class="g-box-hd">Ringkasan</div>
-          <table class="g-tbl">
-            <tr><th style="text-align:left">Mapel</th><th>KKM</th><th>Nilai</th><th>Kelas</th></tr>
-            ${tblRows}
+          <table class="g-tbl" style="width:100%;table-layout:fixed;border-collapse:collapse">
+            <colgroup>
+              <col style="width:46%">
+              <col style="width:18%">
+              <col style="width:18%">
+              <col style="width:18%">
+            </colgroup>
+            <tr>
+              <th style="text-align:left">Mapel</th>
+              <th style="text-align:center">KKM</th>
+              <th style="text-align:center">Nilai</th>
+              <th style="text-align:center;line-height:1.15">Rata-Rata<br>Kelas</th>
+            </tr>
+            ${rows.map(r => `<tr>
+              <td style="text-align:left;line-height:1.2;word-wrap:break-word">${esc(r.full)}</td>
+              <td style="text-align:center">${r.kkm}</td>
+              <td style="text-align:center"><b>${r.val === null ? '-' : Math.round(r.val)}</b></td>
+              <td style="text-align:center">${r.avg ? r.avg.toFixed(1).replace('.', ',') : '-'}</td>
+            </tr>`).join('')}
           </table>
         </div>
       </div>
 
-      <div class="g-box g-note">
-        <b>Catatan capaian:</b> ${catOtomatis}
+      <div class="g-note"><b>Catatan Capaian:</b> ${noteTxt}</div>
+
+      <div class="g-sign">
+        <div>Mengetahui,<br>Orang Tua / Wali<br><br><br><br>_______________________</div>
+        <div>${esc(c.tgl || 'Marga Mulya, ....................')}<br>Wali Kelas ${esc(lbl(CK()))}<br><br><br><br><b>${esc(c.wali || '-')}</b><br>NIP. ${esc(c.nip || '-')}</div>
       </div>
     </div>`;
   };
 
-  const sheetsHtml = list.map((s, i) => buildSheet(s, i)).join('');
-  const titleTxt = semua ? 'Grafik Capaian Belajar (' + lbl(CK()) + ')' : 'Grafik Capaian Belajar — ' + list[0].nama;
-
-  const fullDoc = '\x3c!DOCTYPE html>\x3chtml lang="id">\x3cmeta charset="utf-8">\x3ctitle>' + esc(titleTxt) + '\x3c/title>\x3cstyle>' +
-    '@page{size:A4 portrait;margin:0}' +
-    '*{box-sizing:border-box}' +
-    'body{font-family:Arial,sans-serif;margin:0;padding:0;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-    '.g-page{width:210mm;min-height:297mm;padding:12mm 14mm;background:#fff;display:flex;flex-direction:column;gap:11px;page-break-after:always;break-after:page}' +
-    '.g-page:last-child{page-break-after:auto;break-after:auto}' +
-    '.g-title{text-align:center;font-size:17px;font-weight:bold;letter-spacing:.5px;margin-bottom:4px}' +
-    '.g-id{width:100%;border-collapse:collapse;font-size:11.5px}' +
-    '.g-id td{padding:2.5px 4px;vertical-align:top}' +
-    '.g-id .l1{width:20%}.g-id .v1{width:42%}.g-id .l2{width:18%}.g-id .v2{width:20%}' +
-    '.g-sep{border-top:1.5px solid #334155;border-bottom:1px solid #94a3b8;height:4px;margin:2px 0}' +
-    '.g-box{border:1.2px solid #64748b;border-radius:4px;padding:10px 12px;background:#fff}' +
-    '.g-box-hd{font-size:12px;font-weight:bold;color:#1e293b;margin-bottom:6px}' +
-    '.g-leg{display:flex;justify-content:center;gap:18px;font-size:10.5px;color:#334155;margin-top:4px}' +
-    '.g-leg span{display:inline-flex;align-items:center;gap:5px}' +
-    '.g-leg i{display:inline-block;width:11px;height:11px;border-radius:2px}' +
-    '.g-mid{display:grid;grid-template-columns:1fr 1fr;gap:11px}' +
-    '.g-tbl{width:100%;border-collapse:collapse;font-size:11px}' +
-    '.g-tbl th,.g-tbl td{border:1px solid #94a3b8;padding:4px 6px}' +
-    '.g-tbl th{background:#f1f5f9;font-weight:bold;text-align:center}' +
-    '.g-tbl td.c{text-align:center}' +
-    '.g-note{font-size:11.5px;line-height:1.45;color:#1e293b}' +
-    '@media screen{body{background:#94a3b8;padding:16px 0}.g-page{margin:0 auto 18px;box-shadow:0 6px 22px rgba(0,0,0,.28)}}' +
-    '\x3c/style>\x3cbody>' + sheetsHtml + '\x3c/body>\x3c/html>';
+  const titleTxt = semua ? `Grafik Capaian Belajar (${lbl(CK())})` : `Grafik Capaian Belajar — ${list[0].nama}`;
+    const cssTxt = `@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:#94a3b8;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}.g-page{background:#fff;width:210mm;min-height:297mm;margin:16px auto;padding:11mm 13mm;box-shadow:0 6px 20px rgba(0,0,0,.22);page-break-after:always;break-after:page;display:flex;flex-direction:column;gap:8px}.g-page:last-child{page-break-after:auto;break-after:auto}.g-ttl{text-align:center;font-size:14px;font-weight:700;letter-spacing:.3px;border-bottom:2px solid #0f172a;padding-bottom:5px;margin-bottom:6px}.g-bio{width:100%;font-size:10.5px;border-collapse:collapse}.g-bio td{padding:1.5px 2px}.g-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.g-kcard{border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc}.g-kcard span{display:block;font-size:9.5px;color:#475569}.g-kcard b{font-size:13px;color:#0f172a}.g-box{border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px}.g-box-hd{font-size:11px;font-weight:700;margin-bottom:5px;color:#1e293b}.g-leg{display:flex;gap:14px;justify-content:center;font-size:9.5px;color:#475569;margin-top:3px}.g-leg span{display:flex;align-items:center;gap:5px}.g-leg i{display:inline-block;width:11px;height:9px;border-radius:2px}.g-mid{display:grid;grid-template-columns:42% 1fr;gap:8px;align-items:stretch}.g-tbl th,.g-tbl td{border:1px solid #cbd5e1;padding:3px 4px;font-size:9.5px}.g-tbl th{background:#f1f5f9;font-weight:700}.g-note{border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px;font-size:10px;line-height:1.38;background:#f8fafc}.g-sign{display:flex;justify-content:space-between;font-size:10.5px;margin-top:auto;padding:4px 18px 0}@media print{body{background:#fff}.g-page{margin:0;box-shadow:none;width:100%;min-height:297mm}}`;
+  const html = '\x3c!doctype html>\x3chtml lang="id">\x3chead>\x3cmeta charset="utf-8">\x3cstyle>' + cssTxt + '\x3c/style>\x3c/head>\x3cbody>' + list.map(s => buildSheet(s)).join('') + '\x3c/body>\x3c/html>';
 
   const o = document.createElement('div');
   o.className = 'ov noprint';
   o.style.cssText = 'padding:12px;background:rgba(15,23,42,.75);z-index:9999';
   o.innerHTML = '\x3cdiv style="background:#fff;width:100%;max-width:1020px;height:94vh;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.35)">' +
-    '\x3cdiv style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px;flex-wrap:wrap">' +
-      '\x3cb style="font-size:14px">📊 ' + esc(titleTxt) + '\x3c/b>' +
-      '\x3cdiv style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '\x3cdiv style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px">' +
+      '\x3cb style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📊 ' + esc(titleTxt) + '\x3c/b>' +
+      '\x3cdiv style="display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:auto">' +
+        (!semua ? '\x3cbutton class="btn" style="background:#059669" id="gf_jpg">🖼️ Unduh JPG\x3c/button>' : '') +
+        '\x3cbutton class="btn" style="background:#475569;padding:5px 12px" id="gf_mode">' + (semua ? '👤 1 Siswa Saja' : '📚 Semua Siswa') + '\x3c/button>' +
         '\x3cbutton class="btn" id="gf_print">🖨️ Cetak / Simpan PDF\x3c/button>' +
-        (!semua ? '\x3cbutton class="btn" style="background:#059669" id="gf_jpg">🖼️ Unduh JPG\x3c/button>\x3cbutton class="btn" style="background:#7c3aed" id="gf_all">📚 Cetak Semua (' + lbl(CK()) + ')\x3c/button>' : '') +
         '\x3cbutton class="btn r" id="gf_close">✕ Tutup\x3c/button>' +
       '\x3c/div>' +
     '\x3c/div>' +
@@ -1682,196 +1704,135 @@ function previewGrafik(semua) {
   document.body.appendChild(o);
 
   const fr = o.querySelector('#gf_frame'), doc = fr.contentWindow.document;
-  doc.open(); doc.write(fullDoc); doc.close();
-
-  o.querySelector('#gf_print').onclick = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
-  o.querySelector('#gf_close').onclick = () => o.remove();
-    const allBtn = o.querySelector('#gf_all');
-  if (allBtn) allBtn.onclick = () => { o.remove(); previewGrafik(1); };
+  doc.open(); doc.write(html); doc.close();
 
   const jpgBtn = o.querySelector('#gf_jpg');
   if (jpgBtn) jpgBtn.onclick = () => {
-    const s = list[0], sc = S.sch, dfFase = S.k <= 2 ? 'A' : S.k <= 4 ? 'B' : 'C', faseVal = c.fase !== undefined ? c.fase : dfFase;
-    const items = c.mapel.map(m => {
-      const val = akhir(s.id, m);
-      return { full: mname(m, s), lbl: singkatMp(m.ag ? 'Agama' : m.nama), kkm: m.kkm || 75, val: val !== null ? +val : 0, hasVal: val !== null, avg: classAvg[m.id] || 0 };
-    });
-    const validItems = items.filter(x => x.hasVal);
-    const rataSiswa = validItems.length ? validItems.reduce((a, b) => a + b.val, 0) / validItems.length : 0;
-    const sorted = [...validItems].sort((a, b) => b.val - a.val);
-    const top2 = sorted.slice(0, 2).map(x => x.full);
-    const low2 = sorted.length > 2 ? sorted.slice(-2).reverse().map(x => x.full) : [];
-    const catPlain = validItems.length
-      ? 'Capaian paling menonjol pada ' + jn(top2) + '.' + (low2.length ? ' Perlu pendampingan lebih pada ' + jn(low2) + '.' : '') + ' Rata-rata nilai akhir ' + fmt(rataSiswa) + '.'
-      : 'Belum ada nilai mata pelajaran yang terisi untuk siswa ini.';
-    const firstName = String(s.nama || '').split(' ')[0];
-
-    const W = 1240, H = 1754, M = 68;
-    const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-
-    const rr = (x, y, w, h, r, fill, stroke, lw = 1.5) => {
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
-    };
-
-    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 28px Arial'; ctx.textAlign = 'center';
-    ctx.fillText('GRAFIK CAPAIAN BELAJAR', W / 2, 92);
-
-    ctx.textAlign = 'left';
-    const idL = [
-      ['Nama Sekolah', ': ' + sc.nama],
-      ['Nama Siswa', ': ' + s.nama],
-      ['NISN / NIS', ': ' + (s.nisn || '-') + ' / ' + (s.nis || '-')],
-      ['Tempat, Tgl Lahir', ': ' + ([s.tl, fmtD(s.tgl)].filter(Boolean).join(', ') || '-')]
-    ];
-    const idR = [
-      ['Kelas', ': ' + toRomawi(CK())],
-      ['Semester', ': ' + c.sem + ' (' + (c.sem == 1 ? 'Ganjil' : 'Genap') + ')'],
-      ['Fase', ': ' + faseVal],
-      ['Tahun Ajaran', ': ' + c.ta]
-    ];
-    idL.forEach((r, i) => {
-      const y = 148 + i * 32;
-      ctx.font = '19px Arial'; ctx.fillStyle = '#1e293b'; ctx.fillText(r[0], M, y);
-      ctx.font = i === 1 ? 'bold 19px Arial' : '19px Arial'; ctx.fillText(r[1], M + 185, y);
-      ctx.font = '19px Arial'; ctx.fillText(idR[i][0], 770, y); ctx.fillText(idR[i][1], 935, y);
-    });
-
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(M, 272); ctx.lineTo(W - M, 272); ctx.stroke();
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(M, 278); ctx.lineTo(W - M, 278); ctx.stroke();
-
-    const b1Y = 300, b1H = 490;
-    rr(M, b1Y, W - M * 2, b1H, 8, '#ffffff', '#64748b', 1.8);
-    ctx.font = 'bold 20px Arial'; ctx.fillStyle = '#1e293b';
-    ctx.fillText('Nilai akhir dibanding rata-rata kelas', M + 22, b1Y + 36);
-
-    const pL = M + 65, pR = W - M - 28, pT = b1Y + 62, pB = b1Y + b1H - 78;
-    const pW = pR - pL, pH = pB - pT;
-    for (let v = 0; v <= 100; v += 10) {
-      const y = pB - (v / 100) * pH;
-      ctx.strokeStyle = v === 0 ? '#94a3b8' : '#e2e8f0'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pR, y); ctx.stroke();
-      ctx.font = '15px Arial'; ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
-      ctx.fillText(String(v), pL - 10, y + 5);
-    }
-
-    const stp = pW / Math.max(1, items.length), bw = Math.min(34, stp * 0.34);
-    items.forEach((it, i) => {
-      const cx = pL + stp * i + stp / 2;
-      const h1 = (it.val / 100) * pH, h2 = (it.avg / 100) * pH;
-      rr(cx - bw - 2, pB - h1, bw, h1, 3, '#1d4ed8', null);
-      rr(cx + 2, pB - h2, bw, h2, 3, '#cbd5e1', null);
-      const yK = pB - (it.kkm / 100) * pH;
-      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(cx - bw - 7, yK); ctx.lineTo(cx + bw + 7, yK); ctx.stroke(); ctx.restore();
-      ctx.font = 'bold 15px Arial'; ctx.fillStyle = '#1e293b'; ctx.textAlign = 'center';
-      ctx.fillText(it.lbl, cx, pB + 26);
-    });
-
-    const lgY = b1Y + b1H - 22;
-    ctx.textAlign = 'left'; ctx.font = '17px Arial'; ctx.fillStyle = '#334155';
-    rr(330, lgY - 14, 17, 17, 3, '#1d4ed8', null); ctx.fillText('Nilai ' + firstName, 354, lgY);
-    rr(545, lgY - 14, 17, 17, 3, '#cbd5e1', null); ctx.fillText('Rata-rata kelas', 569, lgY);
-    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(745, lgY - 5); ctx.lineTo(772, lgY - 5); ctx.stroke(); ctx.restore();
-    ctx.fillText('Batas KKM', 780, lgY);
-
-    const b2Y = b1Y + b1H + 22, b2H = 680, colW = (W - M * 2 - 22) / 2;
-    rr(M, b2Y, colW, b2H, 8, '#ffffff', '#64748b', 1.8);
-    ctx.font = 'bold 20px Arial'; ctx.fillStyle = '#1e293b';
-    ctx.fillText('Profil capaian', M + 22, b2Y + 36);
-
-    const rcx = M + colW / 2, rcy = b2Y + 345, rad = 185, N = Math.max(3, items.length);
-    [0.25, 0.5, 0.75, 1].forEach(lv => {
-      ctx.beginPath();
-      items.forEach((_, i) => {
-        const ang = -Math.PI / 2 + (2 * Math.PI * i) / N;
-        const x = rcx + rad * lv * Math.cos(ang), y = rcy + rad * lv * Math.sin(ang);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.closePath(); ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.6; ctx.stroke();
-    });
-    items.forEach((it, i) => {
-      const ang = -Math.PI / 2 + (2 * Math.PI * i) / N;
-      ctx.beginPath(); ctx.moveTo(rcx, rcy);
-      ctx.lineTo(rcx + rad * Math.cos(ang), rcy + rad * Math.sin(ang));
-      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.6; ctx.stroke();
-      const lx = rcx + (rad + 32) * Math.cos(ang), ly = rcy + (rad + 26) * Math.sin(ang);
-      ctx.font = 'bold 15px Arial'; ctx.fillStyle = '#334155';
-      ctx.textAlign = Math.cos(ang) > 0.25 ? 'left' : Math.cos(ang) < -0.25 ? 'right' : 'center';
-      ctx.fillText(it.lbl, lx, ly + 5);
-    });
-    ctx.font = '13px Arial'; ctx.fillStyle = '#64748b'; ctx.textAlign = 'center';
-    ctx.fillText('100', rcx, rcy - rad - 6);
-
-    const drawPoly = (key, fill, stroke, dash) => {
-      ctx.save(); if (dash) ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      items.forEach((it, i) => {
-        const ang = -Math.PI / 2 + (2 * Math.PI * i) / N, r = (it[key] / 100) * rad;
-        const x = rcx + r * Math.cos(ang), y = rcy + r * Math.sin(ang);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-      ctx.strokeStyle = stroke; ctx.lineWidth = dash ? 2.4 : 3.2; ctx.stroke(); ctx.restore();
-    };
-    drawPoly('avg', 'rgba(148,163,184,0.14)', '#94a3b8', true);
-    drawPoly('val', 'rgba(37,99,235,0.22)', '#1d4ed8', false);
-
-    const rLgY = b2Y + b2H - 26;
-    ctx.textAlign = 'left'; ctx.font = '17px Arial'; ctx.fillStyle = '#334155';
-    rr(M + 115, rLgY - 14, 17, 17, 3, 'rgba(37,99,235,0.25)', '#1d4ed8', 2); ctx.fillText(firstName, M + 140, rLgY);
-    ctx.save(); ctx.setLineDash([4, 3]); rr(M + 265, rLgY - 14, 17, 17, 3, 'rgba(148,163,184,0.15)', '#94a3b8', 2); ctx.restore();
-    ctx.fillText('Rata-rata kelas', M + 290, rLgY);
-
-    const rX = M + colW + 22;
-    rr(rX, b2Y, colW, b2H, 8, '#ffffff', '#64748b', 1.8);
-    ctx.font = 'bold 20px Arial'; ctx.fillStyle = '#1e293b'; ctx.textAlign = 'left';
-    ctx.fillText('Ringkasan', rX + 22, b2Y + 36);
-
-    const tX = rX + 22, tY = b2Y + 56, tW = colW - 44, rowH = Math.min(48, (b2H - 84) / (items.length + 1));
-    const cols = [tW * 0.37, tW * 0.21, tW * 0.21, tW * 0.21];
-    const drawRow = (vals, y, isHd) => {
-      let cx = tX;
-      vals.forEach((v, idx) => {
-        ctx.fillStyle = isHd ? '#f1f5f9' : '#ffffff'; ctx.fillRect(cx, y, cols[idx], rowH);
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.strokeRect(cx, y, cols[idx], rowH);
-        ctx.fillStyle = '#0f172a'; ctx.font = (isHd || idx === 2) ? 'bold 17px Arial' : '17px Arial';
-        ctx.textAlign = idx === 0 ? 'left' : 'center';
-        ctx.fillText(String(v), idx === 0 ? cx + 12 : cx + cols[idx] / 2, y + rowH / 2 + 6);
-        cx += cols[idx];
-      });
-    };
-    drawRow(['Mapel', 'KKM', 'Nilai', 'Kelas'], tY, true);
-    items.forEach((it, i) => drawRow([it.lbl, it.kkm, it.hasVal ? Math.round(it.val) : '-', it.avg.toFixed(1).replace('.', ',')], tY + rowH * (i + 1), false));
-
-    const b3Y = b2Y + b2H + 22, b3H = H - b3Y - M;
-    rr(M, b3Y, W - M * 2, b3H, 8, '#ffffff', '#64748b', 1.8);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#1e293b'; ctx.font = '18.5px Arial';
-    const words = ('Catatan capaian: ' + catPlain).split(' '), maxW = W - M * 2 - 44;
-    let line = '', ly = b3Y + 38;
-    words.forEach(w => {
-      const test = line ? line + ' ' + w : w;
-      if (ctx.measureText(test).width > maxW) { ctx.fillText(line, M + 22, ly); line = w; ly += 28; }
-      else line = test;
-    });
-    if (line) ctx.fillText(line, M + 22, ly);
-
-    cv.toBlob(blob => {
+    const pg = doc.querySelector('.g-page');
+    if (!pg) return;
+    const w = pg.offsetWidth, h = pg.offsetHeight;
+    const svgStr = '\x3csvg xmlns="http://www.w3.org" width="' + (w * 2) + '" height="' + (h * 2) + '" viewBox="0 0 ' + w + ' ' + h + '">\x3cforeignObject width="100%" height="100%">\x3cdiv xmlns="http://www.w3.org">\x3cstyle>' + cssTxt + 'body{background:#fff}.g-page{margin:0;box-shadow:none}\x3c/style>' + pg.outerHTML + '\x3c/div>\x3c/foreignObject>\x3c/svg>';
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = w * 2; cv.height = h * 2;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Grafik-Capaian-' + String(s.nama || 'Siswa').replace(/[^a-zA-Z0-9]/g, '_') + '.jpg';
+      a.download = 'Grafik_' + String(list[0].nama || 'Siswa').replace(/\s+/g, '_') + '.jpg';
+      a.href = cv.toDataURL('image/jpeg', 0.95);
       a.click();
-      toast('Gambar Grafik Capaian Belajar (.jpg) berhasil diunduh!');
-    }, 'image/jpeg', 0.95);
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
   };
+
+  const modeBtn = o.querySelector('#gf_mode');
+  if (modeBtn) modeBtn.onclick = () => { o.remove(); previewGrafik(semua ? 0 : 1); };
+  o.querySelector('#gf_print').onclick = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
+  o.querySelector('#gf_close').onclick = () => o.remove();
+}
+
+function previewPaket(semua = 1) {
+  const c = C(), list = semua ? c.siswa : [c.siswa.find(x => x.id == S.rs) || c.siswa[0]].filter(Boolean);
+  if (!list.length) return toast('Belum ada data siswa.');
+
+  const grabFromPreview = (fnCall) => {
+    const before = new Set(document.querySelectorAll('.ov'));
+    fnCall();
+    const ov = [...document.querySelectorAll('.ov')].find(el => !before.has(el));
+    if (!ov) return { css: '', sheets: [] };
+    const doc = ov.querySelector('iframe')?.contentWindow?.document;
+    const css = doc ? [...doc.querySelectorAll('style')].map(s => s.innerHTML).join('\n') : '';
+    const sheets = doc ? [...doc.querySelectorAll('.pg, .g-page')].map(el => el.outerHTML) : [];
+    ov.remove();
+    return { css, sheets };
+  };
+
+  let sampulData = { css: '', sheets: [] };
+  let grafikData = { css: '', sheets: [] };
+  try { if (typeof printSampul === 'function') sampulData = grabFromPreview(() => printSampul(1)); } catch (e) {}
+  try { if (typeof previewGrafik === 'function') grafikData = grabFromPreview(() => previewGrafik(1)); } catch (e) {}
+
+  const smpPerSiswa = [];
+  if (sampulData.sheets.length && c.siswa.length) {
+    const per = Math.max(1, Math.round(sampulData.sheets.length / c.siswa.length));
+    for (let i = 0; i < c.siswa.length; i++) {
+      smpPerSiswa.push(sampulData.sheets.slice(i * per, (i + 1) * per).join(''));
+    }
+  }
+
+  const o = document.createElement('div');
+  o.className = 'ov noprint';
+  o.style.cssText = 'padding:12px;background:rgba(15,23,42,.75);z-index:9999';
+  o.innerHTML = `<div style="background:#fff;width:100%;max-width:1060px;height:94vh;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.35)">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px;flex-wrap:wrap">
+      <b style="font-size:14px">📦 Paket Lengkap per Siswa — ${semua ? 'Semua Siswa (' + lbl(CK()) + ')' : esc(list[0].nama)}</b>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px">
+        ${S.k == 1 ? '<label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="pk_smp" checked> Sampul</label>' : ''}
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="pk_rpr" checked> Rapor</label>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="pk_grf" checked> Grafik</label>
+        <button class="btn" style="background:#475569;padding:5px 10px" id="pk_mode">${semua ? '👤 1 Siswa Saja' : '📚 Semua Siswa'}</button>
+        <button class="btn" id="pk_print">🖨️ Cetak / Simpan PDF</button>
+        <button class="btn r" id="pk_close">✕ Tutup</button>
+      </div>
+    </div>
+    <iframe id="pk_frame" style="flex:1;width:100%;border:0;background:#94a3b8"></iframe>
+  </div>`;
+  document.body.appendChild(o);
+
+  const fr = o.querySelector('#pk_frame'), doc = fr.contentWindow.document;
+  const baseCss = document.querySelector('style')?.innerHTML || '';
+
+  const renderPaket = () => {
+    const incSmp = !!o.querySelector('#pk_smp')?.checked;
+    const incRpr = o.querySelector('#pk_rpr').checked;
+    const incGrf = o.querySelector('#pk_grf').checked;
+    if (!incSmp && !incRpr && !incGrf) return toast('Pilih minimal satu dokumen untuk dicetak.');
+
+    let bodyAll = '';
+    list.forEach(s => {
+      const idx = c.siswa.findIndex(x => x.id == s.id);
+      if (incSmp && smpPerSiswa[idx]) bodyAll += smpPerSiswa[idx];
+      if (incRpr) bodyAll += `<div class="pg-rp">${rapor(s)}</div>`;
+      if (incGrf && grafikData.sheets[idx]) bodyAll += grafikData.sheets[idx];
+    });
+
+    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><style>
+      ${baseCss}
+      ${sampulData.css}
+      ${grafikData.css}
+      @page{size:A4 portrait;margin:0}
+      *{box-sizing:border-box}
+      body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .pg-rp{background:transparent!important;padding:0!important;margin:0!important;box-shadow:none!important;width:auto!important;min-height:0!important}
+      .rp table.pg{width:100%!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;box-shadow:none!important;page-break-after:auto!important;break-after:auto!important}
+      .tb-id td,.tb-bio td{border:none!important}
+      .rp{width:210mm!important;max-width:210mm!important;min-height:0!important;padding:10mm 10mm 6mm 10mm!important;margin:0!important;box-shadow:none!important;border:none!important;page-break-after:always!important;break-after:page!important}
+      .rp-p2{padding-top:12mm!important}
+      body>.pg:last-child,body>.g-page:last-child,body>.pg-rp:last-child .rp:last-child{page-break-after:auto!important;break-after:auto!important}
+      .sp{display:none!important}
+      .rp h3{font-size:13.5px!important;margin:2px 0 5px!important}
+      .rp .nb td{padding:1px 4px!important;font-size:10.8px!important}
+      .rp .tb th{padding:4px 6px!important;font-size:10.8px!important}
+      .rp .tb td{height:21px!important;padding:2px 5px!important;font-size:10.3px!important}
+      .rp .tb td.j{font-size:9.8px!important;line-height:1.2!important}
+      .rp br{line-height:6px!important}
+      .rp table tr{break-inside:avoid;page-break-inside:avoid}
+      @media screen{
+        body{background:#94a3b8;padding:16px 0}
+        .rp{background:#fff!important;min-height:297mm!important;margin:0 auto 18px!important;box-shadow:0 4px 16px rgba(0,0,0,.25)!important}
+      }
+    </style></head><body>${bodyAll}</body></html>`;
+
+    doc.open(); doc.write(html); doc.close();
+  };
+
+  renderPaket();
+  ['#pk_smp', '#pk_rpr', '#pk_grf'].forEach(sel => { const el = o.querySelector(sel); if (el) el.onchange = renderPaket; });
+  o.querySelector('#pk_mode').onclick = () => { o.remove(); previewPaket(semua ? 0 : 1); };
+  o.querySelector('#pk_print').onclick = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
+  o.querySelector('#pk_close').onclick = () => o.remove();
 }
 
 function printPiagam() {
@@ -2261,7 +2222,7 @@ function pulihkanLokal(){
   }catch(e){}
 }
 
-async function start(u,h,meta){A=u;SES={u:u.username,h};localStorage.setItem('raporSes',JSON.stringify(SES));
+async function start(u,h,meta){A=u;SES={u:u.username,h};S.v='dash';localStorage.setItem('raporSes',JSON.stringify(SES));
 if(meta)applyMeta(meta,isAdm()?null:[u.kelas]);
 if(!isAdm()){await pullSch();
   if(isMapel()){if(!['dash','mapel','tp','tpa','nilai','leger'].includes(S.v))S.v='dash'}
@@ -2988,6 +2949,7 @@ const APP_VER = '2.1.3';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Pembaruan modul Cetak Rapor (fitur Cetak Paket Lengkap khusus Admin, penyeragaman tombol pratinjau 1 Siswa/Semua Siswa)',
     'Penambahan pengaturan TP Muatan Lokal BTA per agama (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu) beserta opsi pembebasan nilai BTA bagi siswa non-muslim (tampil tanda "-" di rapor tanpa memengaruhi perhitungan peringkat)',
     'Penambahan tombol Cetak Semua Siswa langsung di bilah atas jendela pratinjau Grafik Capaian Belajar dan Sampul Rapor Kelas I'
   ],

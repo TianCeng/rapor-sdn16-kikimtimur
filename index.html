@@ -1406,6 +1406,7 @@ V.tp = () => {
     function cetakSemuaRapor() {const p = document.getElementById('pv'); p.innerHTML = C().siswa.map(rapor).join(''); window.print(); draw()}
     function showPreview(title, html) {
       const isSampul = /Sampul/i.test(title);
+      const isSampul1 = /Sampul & Biodata - /i.test(title);
       const c = C();
       const o = document.createElement('div');
       o.className = 'ov noprint';
@@ -1414,8 +1415,9 @@ V.tp = () => {
         '\x3cdiv style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1e293b;color:#fff;gap:10px;flex-wrap:wrap">' +
           '\x3cb style="font-size:14px">' + esc(title) + '\x3c/b>' +
           '\x3cdiv style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-            (isSampul ? '\x3cinput id="pv_tgl_sampul" value="' + esc(c.tglSampul || c.tgl || '') + '" placeholder="Tgl Sampul (mis: Margamulya, 14 Juli 2026)" style="width:265px;padding:6px 10px;border-radius:6px;border:1px solid #64748b;font-size:12.5px;color:#0f172a">' : '') +
+            (isSampul ? '\x3cinput id="pv_tgl_sampul" value="' + esc(c.tglSampul || c.tgl || '') + '" placeholder="Tgl Sampul (mis: Margamulya, 14 Juli 2026)" style="width:240px;padding:6px 10px;border-radius:6px;border:1px solid #64748b;font-size:12.5px;color:#0f172a">' : '') +
             '\x3cbutton class="btn" id="pv_print">🖨️ Cetak / Simpan PDF\x3c/button>' +
+            (isSampul1 ? '\x3cbutton class="btn" style="background:#d97706" id="pv_sampul_all">📚 Cetak Semua (' + lbl(CK()) + ')\x3c/button>' : '') +
             '\x3cbutton class="btn r" id="pv_close">✕ Tutup\x3c/button>' +
           '\x3c/div>' +
         '\x3c/div>' +
@@ -1431,10 +1433,14 @@ V.tp = () => {
         inpTgl.oninput = () => {
           c.tglSampul = inpTgl.value;
           sv();
-          const ttdEl = doc.querySelector('.ttd-ks');
-          if (ttdEl && ttdEl.firstChild) ttdEl.firstChild.nodeValue = inpTgl.value || 'Margamulya, ....................';
+          doc.querySelectorAll('.ttd-ks').forEach(ttdEl => {
+            if (ttdEl.firstChild) ttdEl.firstChild.nodeValue = inpTgl.value || 'Margamulya, ....................';
+          });
         };
       }
+
+      const allBtn = o.querySelector('#pv_sampul_all');
+      if (allBtn) allBtn.onclick = () => { o.remove(); printSampul(1); };
 
       o.querySelector('#pv_print').onclick = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
       o.querySelector('#pv_close').onclick = () => o.remove();
@@ -1569,7 +1575,7 @@ function previewGrafik(semua) {
           <span><i style="background:#cbd5e1"></i> Rata-rata kelas</span>
           <span><i style="background:transparent;border-top:2px dashed #dc2626;height:2px;margin-top:4px"></i> Batas KKM</span>
         </div>
-
+      </div>
 
       <div class="g-mid">
         <div class="g-box">
@@ -1631,7 +1637,7 @@ function previewGrafik(semua) {
       '\x3cb style="font-size:14px">📊 ' + esc(titleTxt) + '\x3c/b>' +
       '\x3cdiv style="display:flex;gap:8px;flex-wrap:wrap">' +
         '\x3cbutton class="btn" id="gf_print">🖨️ Cetak / Simpan PDF\x3c/button>' +
-        (!semua ? '\x3cbutton class="btn" style="background:#059669" id="gf_jpg">🖼️ Unduh JPG\x3c/button>' : '') +
+        (!semua ? '\x3cbutton class="btn" style="background:#059669" id="gf_jpg">🖼️ Unduh JPG\x3c/button>\x3cbutton class="btn" style="background:#7c3aed" id="gf_all">📚 Cetak Semua (' + lbl(CK()) + ')\x3c/button>' : '') +
         '\x3cbutton class="btn r" id="gf_close">✕ Tutup\x3c/button>' +
       '\x3c/div>' +
     '\x3c/div>' +
@@ -1644,6 +1650,9 @@ function previewGrafik(semua) {
 
   o.querySelector('#gf_print').onclick = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
   o.querySelector('#gf_close').onclick = () => o.remove();
+    const allBtn = o.querySelector('#gf_all');
+  if (allBtn) allBtn.onclick = () => { o.remove(); previewGrafik(1); };
+
   const jpgBtn = o.querySelector('#gf_jpg');
   if (jpgBtn) jpgBtn.onclick = () => {
     const s = list[0], sc = S.sch, dfFase = S.k <= 2 ? 'A' : S.k <= 4 ? 'B' : 'C', faseVal = c.fase !== undefined ? c.fase : dfFase;

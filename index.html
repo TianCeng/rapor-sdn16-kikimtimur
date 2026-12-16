@@ -1644,9 +1644,13 @@ function previewGrafik(semua) {
       </div>
 
       <div class="g-mid">
-        <div class="g-box">
+        <div class="g-box" style="display:flex;flex-direction:column;justify-content:space-between">
           <div class="g-box-hd">Profil capaian</div>
           ${radarSvg}
+          <div class="g-leg" style="margin-top:6px">
+            <span><i style="background:#1d4ed8"></i> Nilai ${firstName}</span>
+            <span><i style="background:#94a3b8"></i> Rata-rata kelas</span>
+          </div>
         </div>
         <div class="g-box">
           <div class="g-box-hd">Ringkasan</div>
@@ -1803,7 +1807,7 @@ function previewPaket(semua = 1) {
       body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .pg-rp{background:transparent!important;padding:0!important;margin:0!important;box-shadow:none!important;width:auto!important;min-height:0!important}
       .rp table.pg{width:100%!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;box-shadow:none!important;page-break-after:auto!important;break-after:auto!important}
-      .tb-id td,.tb-bio td{border:none!important}
+      .tb-id td,.tb-bio td,.g-bio td{border:none!important}
       .rp{width:210mm!important;max-width:210mm!important;min-height:0!important;padding:10mm 10mm 6mm 10mm!important;margin:0!important;box-shadow:none!important;border:none!important;page-break-after:always!important;break-after:page!important}
       .rp-p2{padding-top:12mm!important}
       body>.pg:last-child,body>.g-page:last-child,body>.pg-rp:last-child .rp:last-child{page-break-after:auto!important;break-after:auto!important}

@@ -1675,10 +1675,6 @@ function previewGrafik(semua) {
 
       <div class="g-note"><b>Catatan Capaian:</b> ${noteTxt}</div>
 
-      <div class="g-sign">
-        <div>Mengetahui,<br>Orang Tua / Wali<br><br><br><br>_______________________</div>
-        <div>${esc(c.tgl || 'Marga Mulya, ....................')}<br>Wali Kelas ${esc(lbl(CK()))}<br><br><br><br><b>${esc(c.wali || '-')}</b><br>NIP. ${esc(c.nip || '-')}</div>
-      </div>
     </div>`;
   };
 
@@ -2945,10 +2941,13 @@ function showAbout() {
   document.body.appendChild(o);
 }
 
-const APP_VER = '2.1.3';
+const APP_VER = '2.1.4';
 
 const CHANGELOG = {
   [APP_VER]: [
+    'Penghapusan kolom tanda tangan pada bagian bawah lembar Grafik Capaian Belajar agar tampilan lebih ringkas dan fokus pada grafik serta ringkasan nilai'
+  ],
+  '2.1.3': [
     'Pembaruan modul Cetak Rapor (fitur Cetak Paket Lengkap khusus Admin, penyeragaman tombol pratinjau 1 Siswa/Semua Siswa)',
     'Penambahan pengaturan TP Muatan Lokal BTA per agama (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu) beserta opsi pembebasan nilai BTA bagi siswa non-muslim (tampil tanda "-" di rapor tanpa memengaruhi perhitungan peringkat)',
     'Penambahan tombol Cetak Semua Siswa langsung di bilah atas jendela pratinjau Grafik Capaian Belajar dan Sampul Rapor Kelas I'
